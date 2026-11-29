@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Poteto〈All Code Is Slop (Except Mine)〉重點：一個月 11,000 個 PR、回滾率 0.5%</title>
+<style>
+  :root{
+    --bg:#f7f6f3; --card:#ffffff; --ink:#1f2328; --muted:#5f6670; --line:#e4e2dc;
+    --accent:#c2410c; --accent-soft:#fff1e8;
+    --q:#1d4ed8; --q-soft:#eef3ff;
+    --ex:#047857; --ex-soft:#ecfdf5;
+    --warn:#a16207; --warn-soft:#fef9e7;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+  html,body{height:100%}
+  body{overflow:hidden;display:grid;grid-template-rows:min(50vh, 56.25vw) auto minmax(0,1fr)}
+  .stage{background:#000;width:100%;height:100%;min-height:0}
+  .stage > div,.stage iframe{width:100%;height:100%;display:block;border:0}
+  .bar{background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.06);
+    display:flex;align-items:center;gap:14px;padding:8px 16px;min-width:0;z-index:2}
+  .now{font-size:13px;color:var(--muted);white-space:nowrap;flex:0 0 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis}
+  .now b{color:var(--ink)}
+  nav.toc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;flex:1 1 auto;min-width:0;padding:2px 0}
+  nav.toc a{flex:0 0 auto;display:flex;gap:6px;align-items:baseline;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
+    color:var(--ink);text-decoration:none;font-size:13px;line-height:1.5;background:var(--bg);white-space:nowrap}
+  nav.toc a:hover{border-color:var(--accent)}
+  nav.toc a.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+  nav.toc .t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+  nav.toc a.active .t{color:var(--accent)}
+  main.scroller{overflow-y:auto;min-height:0;scroll-behavior:smooth}
+  .content{max-width:920px;margin:0 auto;padding:24px 24px 80px}
+  header.hero{margin-bottom:28px}
+  .kicker{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:700;text-transform:uppercase}
+  h1{font-size:28px;line-height:1.35;margin:6px 0 10px}
+  .meta{color:var(--muted);font-size:14px}
+  .meta a{color:inherit}
+  .chain{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:22px 0}
+  .chain h2{font-size:17px;margin:0 0 12px}
+  .flow{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+  .flow li{position:relative;padding:8px 0 8px 34px}
+  .flow li::before{content:attr(data-n);position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+  .flow li:not(:last-child)::after{content:"";position:absolute;left:10.5px;top:33px;bottom:-9px;width:1px;background:var(--line)}
+  .note{font-size:13.5px;color:var(--muted);background:var(--bg);border-radius:10px;padding:10px 14px;margin-top:12px}
+
+  section.part{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:18px 0;scroll-margin-top:12px}
+  section.part.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .ph .no{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px}
+  .ph h2{font-size:20px;margin:0;line-height:1.4;flex:1 1 300px}
+  .q{background:var(--q-soft);border-left:4px solid var(--q);border-radius:8px;padding:10px 14px;margin:14px 0}
+  .q .lbl{color:var(--q)}
+  .lbl{font-weight:700;font-size:13px;margin-right:6px}
+  h3{font-size:15.5px;margin:18px 0 6px;color:var(--ink)}
+  ul{margin:4px 0;padding-left:20px}
+  li{margin:4px 0}
+  .ex{background:var(--ex-soft);border-radius:8px;padding:8px 12px;margin:8px 0}
+  .ex .lbl{color:var(--ex)}
+  .quote{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:10px 0;font-weight:600}
+  .warn{background:var(--warn-soft);border-radius:8px;padding:8px 12px;margin:8px 0}
+  .warn .lbl{color:var(--warn)}
+  a.ts{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-variant-numeric:tabular-nums;font-weight:600;
+    color:var(--accent);background:var(--accent-soft);border:1px solid #fbd5bd;border-radius:999px;padding:0 8px;margin:0 2px;
+    text-decoration:none;line-height:20px;vertical-align:1px;white-space:nowrap;cursor:pointer}
+  a.ts::before{content:"▶";font-size:9px}
+  a.ts:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+  a.ext{font-size:12px;color:var(--muted);text-decoration:none;margin-left:2px}
+  footer.foot{margin-top:28px;font-size:13.5px;color:var(--muted)}
+  footer.foot li{margin:6px 0}
+  .gaps{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin:18px 0}
+  .gaps h2{font-size:18px;margin:0 0 8px}
+
+  @media (max-width:700px){
+    .content{padding:16px 14px 60px}
+    .now{display:none}
+    h1{font-size:22px}
+  }
+
+  /* ===== RWD ===== */
+  button.toggle{display:none}
+
+  /* wide: video fixed on the left half (TOC under it), content scrolls on the right half */
+  @media (min-width:1024px){
+    body{display:grid;grid-template-columns:50vw minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#121212}
+    .stage{grid-column:1;grid-row:1;height:auto;aspect-ratio:16/9}
+    .bar{grid-column:1;grid-row:2;flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px;
+      background:#121212;border:0;box-shadow:none;overflow:hidden}
+    .bar .now{max-width:none;color:#b8b8b8}
+    .bar .now b{color:#fff}
+    .bar nav.toc{flex-wrap:wrap;overflow-y:auto;align-content:flex-start}
+    .bar nav.toc a{background:#1f1f1f;border-color:#333;color:#e6e6e6}
+    .bar nav.toc a .t{color:#9a9a9a}
+    .bar nav.toc a.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .bar nav.toc a.active .t{color:#ffe3d3}
+    main.scroller{grid-column:2;grid-row:1 / 3;background:var(--bg)}
+    .content{max-width:860px;padding:28px 32px 80px}
+  }
+
+  /* narrow: video fills the whole page, content floats semi-transparent on the right */
+  @media (max-width:1023.98px){
+    body{display:block}
+    .stage{position:fixed;inset:0;z-index:1}
+    .bar{display:none}
+    main.scroller{position:fixed;z-index:5;top:12px;right:12px;bottom:12px;width:min(460px,60vw);
+      overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+      background:rgba(247,246,243,.78);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);
+      border:1px solid rgba(255,255,255,.35);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);
+      transition:transform .25s ease,opacity .25s ease}
+    .content{padding:48px 14px 40px}
+    h1{font-size:22px}
+    .chain,section.part,.gaps{background:rgba(255,255,255,.75);padding:16px}
+    .ph h2{font-size:17px;flex-basis:200px}
+    body.collapsed main.scroller{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+    button.toggle{display:block;position:fixed;z-index:6;top:20px;right:24px;
+      font:600 13px/1 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;color:#fff;background:rgba(194,65,12,.92);
+      border:0;border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  }
+  @media (max-width:560px){
+    main.scroller{width:72vw;right:8px;top:8px;bottom:8px}
+    button.toggle{top:14px;right:16px}
+  }
+</style>
+</head>
+<body>
+<div class="stage"><div id="yt"></div></div>
+<div class="bar">
+  <div class="now">目前播放：<b id="nowPart">—</b></div>
+  <nav class="toc" id="toc"></nav>
+</div>
+<button class="toggle" id="toggle" type="button">收合重點</button>
+<main class="scroller"><div class="content">
+
+
+<header class="hero">
+  <div class="kicker">演講重點整理 · AI Engineer</div>
+  <h1>All Code Is Slop (Except Mine)：把 agent 的 slop 變成金子</h1>
+  <div class="meta">講者：Lauren Tan（Poteto，SpaceXSI Grok Bot team，pstack 作者）<br>
+    2026-11-14 · 17:31 · AI Engineer · <a href="https://www.youtube.com/watch?v=O_zcc6Xl12g" target="_blank" rel="noopener">在 YouTube 開啟</a></div>
+</header>
+
+<div class="chain">
+  <h2>全場主軸：一條因果鏈</h2>
+  <ol class="flow">
+    <li data-n="1"><b>工程師的新 meta</b>：在產量暴增的同時，維持甚至提升 code 品質；關鍵不是盲目信任，而是投資 agent 的環境讓你「可以信任」 <a class="ts" data-t="60"></a></li>
+    <li data-n="2"><b>Codebase 是 agent 最大的 input</b>：壞 pattern 會被下一個 agent 當成慣例照抄，所以 codebase 要保持乾淨 <a class="ts" data-t="183"></a></li>
+    <li data-n="3"><b>每次糾正 agent，都變成 deterministic check</b>：用 API 設計、架構、lint rule 根除問題，而不是在 AGENTS.md 多寫一行 <a class="ts" data-t="190"></a></li>
+    <li data-n="4"><b>驗證取代 code review</b>：runtime 驗證、formal verification、property-based testing 產出可檢視的 artifacts <a class="ts" data-t="589"></a></li>
+    <li data-n="5"><b>Token 主要花在驗證</b>：agent 讓過去太貴的測試與驗證變得划算，進入「測試與驗證的黃金年代」 <a class="ts" data-t="759"></a></li>
+    <li data-n="6"><b>成果</b>：團隊一個月 11,000 個 PR、回滾率約 0.5%，效能還變好 <a class="ts" data-t="812"></a></li>
+    <li data-n="7"><b>先打地基再蓋工廠</b>：inner loop 產出 slop 時，自動化只會產出更多 slop <a class="ts" data-t="929"></a></li>
+  </ol>
+  <div class="note">貫穿全場的比喻是<b>花園</b>：code 像持續湧入、會自己生長的有機體，你設下的 constraints 和 guardrails 是混凝土地基，新 code 沿著它長；壞 pattern 則是會蔓延的雜草。<br>
+  點 <span style="color:var(--accent);font-weight:600">▶ 時間</span> 會讓影片跳到那個時間點播放；點旁邊的 ↗ 會在 YouTube 新分頁開啟同一個時間點。</div>
+</div>
+
+<section class="part" id="p0" data-start="0">
+  <div class="ph"><span class="no">Part 0</span><h2>把 slop 變成金子</h2><a class="ts" data-t="0"></a></div>
+  <ul>
+    <li>開場請觀眾舉手：有誰看過別人寫的 code，覺得「這全是 slop」？她說她也是。今天要說服大家：slop 可以變成金子 <a class="ts" data-t="16"></a></li>
+    <li>她上個月一個人就把 <b>3,000 個 pull request</b> 送上 production <a class="ts" data-t="35"></a></li>
+    <li>Agent 出現前，大家不太在意產量，除了少數極端值。她前一家公司稱這種人為 <b>coding machine</b> <a class="ts" data-t="48"></a></li>
+    <li>有了 agent，<b>任何人都可以是 coding machine</b> <a class="ts" data-t="60"></a></li>
+    <li>有人把這叫 software factory，她喜歡講簡單一點：<b>一切都跟信任有關</b>。不是盲目信任，而是投資 agent 的環境，讓你能信任 agent 會做對的事 <a class="ts" data-t="77"></a></li>
+    <li>她花了<b>六個月</b>才走到能出貨上千個 PR 的程度，很多 PR 是在她睡覺時完成的；她認為別人會比她更快走到 <a class="ts" data-t="97"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：Bret Taylor</span>典型的 coding machine，傳說他一個週末就重寫了整個 Google Maps，產能高得誇張。 <a class="ts" data-t="54"></a></div>
+  <div class="quote">「軟體工程師這份工作的 meta，是想辦法在大幅提升產能的同時，維持甚至提升 code 的品質。」 <a class="ts" data-t="60"></a></div>
+</section>
+
+<section class="part" id="p1" data-start="116">
+  <div class="ph"><span class="no">Part 1</span><h2>信任金字塔與 codebase 品質</h2><a class="ts" data-t="116"></a></div>
+  <h3>倒金字塔：agent 環境的時間該花在哪裡 <a class="ts" data-t="116"></a></h3>
+  <ul>
+    <li><b>前兩層是 deterministic 的，靠 code 本身</b>：好的 API 設計、架構、refactoring；以及 lint rule、type system、compiler、各種測試。兩層一起用，限制 agent 能做的事，讓它<b>預設就做對</b> <a class="ts" data-t="123"></a></li>
+    <li><b>第三層是驗證（runtime 與 formal）</b>：找 bug、檢查系統該成立的 properties 與 invariants，也用來確認 agent 是否理解你的目標與意圖 <a class="ts" data-t="146"></a></li>
+    <li><b>最上層才是一點點 prose</b>：rules、skills、AGENTS.md 這類需要判斷力的東西 <a class="ts" data-t="164"></a></li>
+  </ul>
+  <h3>Codebase 是 agent 最大的 input <a class="ts" data-t="183"></a></h3>
+  <ul>
+    <li>Agent 的 output 取決於 input，而 codebase 剛好是最大的 input 之一 <a class="ts" data-t="183"></a></li>
+    <li>每次糾正 agent 時，先想怎麼把它變成 <b>deterministic check</b>，而不是在 rules 或 AGENTS.md 多加一行：寫在 code 裡更可重現，也更能信任 <a class="ts" data-t="190"></a></li>
+    <li>Codebase 裡的 workaround、anti-pattern、deprecated code、技術債，都很可能被下一個 agent 照抄，因為看起來就像既定慣例 <a class="ts" data-t="265"></a></li>
+    <li>所以要讓 codebase 盡量<b>一塵不染</b>，agent 抄到的永遠是好東西 <a class="ts" data-t="285"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">比喻：codebase 是花園</span>以前 code 是幾個 PR 幾個 PR 進來；現在 code 湧入得快到像連續的水流，像有機的活物。你施加的 constraints 與 guardrails 是混凝土地基，agent 寫的新 code 沿著它生長（投影片上是一棟被植物包覆的建築）。軟體工程師的工作越來越像園藝。 <a class="ts" data-t="204"></a> <a class="ts" data-t="229"></a> <a class="ts" data-t="243"></a> <a class="ts" data-t="255"></a></div>
+  <div class="ex"><span class="lbl">例子：review 數量從 3 變 300</span>她記得 2024 年上班時 review 的是同事寫的三個 PR；現在這個數字比較像 300。每個工程師都成了數百甚至上千個 agent 組成的團隊。 <a class="ts" data-t="214"></a> <a class="ts" data-t="218"></a></div>
+  <div class="ex"><span class="lbl">比喻：雜草與害蟲</span>壞 pattern 就像花園裡的雜草或害蟲，不知不覺就蔓延到各處。 <a class="ts" data-t="275"></a></div>
+</section>
+
+<section class="part" id="p2" data-start="295">
+  <div class="ph"><span class="no">Part 2</span><h2>Dune 與可強制執行的架構</h2><a class="ts" data-t="295"></a></div>
+  <ul>
+    <li><b>Dune</b> 是他們為 Grok Bot 做的 client framework，用來實踐「有機架構」。技術上不算有趣，可以想成<b>給 Electron app 用的 Next.js</b> <a class="ts" data-t="295"></a></li>
+    <li>有趣的是它把很多 constraints 與 lint rule 寫進去，封裝了他們做桌面應用學到的教訓 <a class="ts" data-t="311"></a></li>
+    <li>其中一課：<b>任何需要細膩判斷才能用好的東西，往往導致 slop</b> <a class="ts" data-t="321"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：禁用 React 的 useEffect</span>useEffect 有它的用途，但常被誤用，有人開玩笑說要博士學位才會用。Agent 不擅長用它。他們的解法是在 product code 裡直接禁用，只允許出現在 Dune 的部分 API 內部。這個問題從此被<b>整類消滅</b>，code review 時再也不用抓。 <a class="ts" data-t="328"></a> <a class="ts" data-t="335"></a> <a class="ts" data-t="346"></a> <a class="ts" data-t="358"></a></div>
+  <div class="ex"><span class="lbl">例子：用目錄結構傳遞 context</span>Cursor（一個 Electron app）上看過的 anti-pattern：agent 常把 main thread 的 code import 到 renderer thread，造成 long task 與卡頓。Grok Bot 與 Dune apps 把這件事做成強慣例：兩個頂層目錄就叫 <code>electron/renderer</code> 與 <code>electron/main</code>，彼此之間的 import 由 dependency graph analyzer 和 lint rule 禁止。設定很簡單，但 code review 少了一件要想的事。 <a class="ts" data-t="366"></a> <a class="ts" data-t="375"></a> <a class="ts" data-t="390"></a> <a class="ts" data-t="394"></a></div>
+</section>
+
+<section class="part" id="p3" data-start="413">
+  <div class="ph"><span class="no">Part 3</span><h2>用 lint rule 取代註解</h2><a class="ts" data-t="413"></a></div>
+  <ul>
+    <li>意外的發現：agent 會用 Markdown（文件、code 註解、rules、skills）寫下自己<b>不做正確事情的理由</b> <a class="ts" data-t="413"></a></li>
+    <li>Agent 也會對你的一個小糾正<b>矯枉過正</b>，把它當成永遠不能違反的硬規則 <a class="ts" data-t="428"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：Cursor 的 imperative timers</span>Agent 很愛用 setTimeout、requestAnimationFrame、requestIdleCallback 當快速修補，其實是在掩蓋 VS Code 的命令式風格與 React 宣告式風格之間的<b>架構衝突</b>。這個架構選擇讓 client 和 agent 的表現都變差：大量 timer 被快速建立與銷毀，引發 major GC，造成延遲與卡頓。最糟的是 agent 寫了大量註解解釋為什麼這個快速修補是合理的，timer 很快蔓延到各處，app 效能明顯受損。 <a class="ts" data-t="439"></a> <a class="ts" data-t="451"></a> <a class="ts" data-t="472"></a> <a class="ts" data-t="480"></a></div>
+  <h3>Grok Bot 的做法：禁掉 99% 的註解 <a class="ts" data-t="497"></a></h3>
+  <ul>
+    <li>註解很容易過時，人類其實也懶得讀 <a class="ts" data-t="500"></a></li>
+    <li>註解給了 agent 一個<b>逃生口</b>，讓它能為「因為很難所以不做對」找理由 <a class="ts" data-t="509"></a></li>
+    <li>最糟的是註解<b>無法強制執行</b>：「我來告訴下一個 agent 不要做某事」立意良善，但永遠不會變成你能信任的東西 <a class="ts" data-t="515"></a></li>
+    <li>改用 lint rule，附上清楚的錯誤訊息，要求 agent <b>修根本原因</b>，而不是繞過去 <a class="ts" data-t="534"></a></li>
+    <li>通用原則：每次糾正 agent，都變成一條 deterministic check，或透過更好的 API 設計、架構把問題整類消除 <a class="ts" data-t="542"></a></li>
+    <li>做得夠多次，code review 要注意的事就越來越少；某天會發現<b>沒什麼好 review 了</b>，可以讓 agent 自己 merge 大部分 PR <a class="ts" data-t="561"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p4" data-start="574">
+  <div class="ph"><span class="no">Part 4</span><h2>Runtime 驗證與 feature map</h2><a class="ts" data-t="574"></a></div>
+  <ul>
+    <li>驗證是讓 agent 更自主、也讓人更信任其成果的關鍵 <a class="ts" data-t="574"></a></li>
+    <li>他們的 code review 已經縮減成<b>看驗證 artifacts</b>：影片、截圖、圖表、formal verification <a class="ts" data-t="589"></a></li>
+    <li>最基本的是 <b>runtime 驗證</b>：讓 agent 能自己跑 code，使用人類開發者也用的除錯工具，例如 Chrome DevTools Protocol <a class="ts" data-t="596"></a></li>
+    <li>Skill 裡用自訂 CLI，讓 agent 每次重用同一套 CLI 與 driver：省 token，而且 CLI 本身可測試 <a class="ts" data-t="630"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：feature map</span>Runtime 驗證 skill 裡的 feature map，像是從使用者角度列出 app 所有功能的 site map。有了它，你說「左邊 sidebar 那個東西」時 agent 不必猜，雙方有共享的詞彙。 <a class="ts" data-t="613"></a> <a class="ts" data-t="625"></a></div>
+</section>
+
+<section class="part" id="p5" data-start="640">
+  <div class="ph"><span class="no">Part 5</span><h2>Formal verification 與 UI 測試</h2><a class="ts" data-t="640"></a></div>
+  <ul>
+    <li>用 <b>TLA+</b> 對主要使用者流程做 model checking，例如跨多個裝置與平台的通知 <a class="ts" data-t="647"></a></li>
+    <li>用 <b>Lean</b> 證明某些演算法 <a class="ts" data-t="656"></a></li>
+    <li>UI 也開始做 <b>property-based testing</b>，用的 library 叫 <b>Bombadil</b>，已經抓到幾個 UI bug <a class="ts" data-t="693"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：自製 virtualization library</span>他們自己寫了 virtualization library，用 Lean 確認不會出現閃爍、抖動之類的問題。 <a class="ts" data-t="664"></a></div>
+  <div class="warn"><span class="lbl">她的警語</span>Formal verification 整體仍在實驗中，看起來很有前景，也已經找到不少 bug，但<b>不是銀彈</b>，只是 agent 環境裡的另一個工具、另一層。 <a class="ts" data-t="679"></a></div>
+</section>
+
+<section class="part" id="p6" data-start="705">
+  <div class="ph"><span class="no">Part 6</span><h2>把 token 花在驗證上</h2><a class="ts" data-t="705"></a></div>
+  <div class="ex"><span class="lbl">例子：Cindy 的推文</span>六個月前 Cindy 發推說無法信任 agent，因為細微的 bug 一直被 merge；她缺的正是驗證流程。六個月後，她說每天 <b>70% 的 token 都花在驗證</b>。Poteto 說這跟她自己的觀察一致：她大部分 token 也是花在驗證。 <a class="ts" data-t="705"></a> <a class="ts" data-t="725"></a> <a class="ts" data-t="731"></a></div>
+  <ul>
+    <li>細看 Cindy 的流程，沒有任何新技術，都是好的軟體工程工具；只是以前太難理解、太難寫或太難維護，成本高得用不起 <a class="ts" data-t="740"></a></li>
+    <li>Agent 把這些成本大幅壓低 <a class="ts" data-t="755"></a></li>
+    <li>Formal verification 也幫你推理產品<b>應該</b>怎麼運作，以及 agent 是否真的理解你的意圖與目標 <a class="ts" data-t="765"></a></li>
+    <li>她在自己的 plugin <b>pstack</b> 裡新增了 <code>statechart</code> skill，從使用者角度把 state machine 視覺化；她覺得搭配影片與截圖一起 review 容易多了 <a class="ts" data-t="779"></a></li>
+  </ul>
+  <div class="quote">「我們正在進入軟體測試與驗證的黃金年代，因為 agent 讓我們能把一切測得比過去划算的程度更徹底。」 <a class="ts" data-t="759"></a></div>
+</section>
+
+<section class="part" id="p7" data-start="798">
+  <div class="ph"><span class="no">Part 7</span><h2>11,000 個 PR、回滾率 0.5%</h2><a class="ts" data-t="798"></a></div>
+  <ul>
+    <li>「應許之地」長怎樣？Grok Bot team 的速度正在快速上升 <a class="ts" data-t="798"></a></li>
+    <li>上個月團隊送了 <b>11,000 個 PR</b> 上 production <a class="ts" data-t="812"></a></li>
+    <li>Client 的發版節奏也加快，大約<b>每天切一個新的 stable 版本</b> <a class="ts" data-t="824"></a></li>
+    <li>核心團隊出貨更多，也多了很多不一定有完整 context 的<b>順手貢獻者</b>；10 月有約 <b>227 人</b>至少貢獻了一個 PR <a class="ts" data-t="830"></a> <a class="ts" data-t="838"></a></li>
+    <li>會不會變成一團亂、一堆 slop？相反地，<b>被 revert 的 PR 比例反而下降</b>，穩定在約 <b>0.5%</b> <a class="ts" data-t="850"></a> <a class="ts" data-t="861"></a></li>
+    <li>最有意思的是：在這種速度與量下，Grok Bot 的效能不只穩定，還在多個面向比上線時更好：啟動、打字、開新對話、切換對話都變快 <a class="ts" data-t="870"></a> <a class="ts" data-t="876"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">她坦白</span>Grok Bot 目前仍是 Electron app，效能有天花板；但她認為已經比許多其他 agent UI 快，以這樣的開發速度和參與人數來說相當不錯。 <a class="ts" data-t="886"></a></div>
+</section>
+
+<section class="part" id="p8" data-start="905">
+  <div class="ph"><span class="no">Part 8</span><h2>先打地基，再蓋 software factory</h2><a class="ts" data-t="905"></a></div>
+  <ul>
+    <li>在急著打造 software factory、把能自動化的都自動化之前：每次糾正 agent，<b>先從改善 codebase 著手</b> <a class="ts" data-t="913"></a></li>
+    <li>從一條 lint rule 開始，阻止 anti-pattern 新增，再清掉既有的舊 pattern <a class="ts" data-t="917"></a></li>
+    <li>確保驗證這一環夠扎實；這些工作本來就是自動化的前提 <a class="ts" data-t="925"></a></li>
+    <li>打好 codebase、靜態分析、runtime 與 formal verification 的地基後，很多事情變得可能，在上面蓋自己的工廠就很容易 <a class="ts" data-t="947"></a></li>
+    <li>她推薦用 Grok Bot 做 outer loop：有大量 connectors、能觸發 Cursor cloud agents 的 routines，以及可編排數百到上千個 agent 的 projects <a class="ts" data-t="962"></a> <a class="ts" data-t="964"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">她的警語</span>如果你的 inner coding loop 產出的是 slop，把它自動化只會產出更多 slop，還得砸越來越多 token 去補，非常昂貴。 <a class="ts" data-t="929"></a></div>
+  <div class="ex"><span class="lbl">例子：每次發版自動 fuzz 整個 app</span>每次切新版時，Grok Bot 會自動開一個 Cursor project，像真實使用者一樣操作整個 build 來 fuzz、找 bug，為每個 bug 開修正 PR 並<b>自動 merge</b>。之所以敢這樣做，是因為 codebase 夠好，PR 預設就是好的，大部分 product code 已不需要人類深度 review。 <a class="ts" data-t="977"></a> <a class="ts" data-t="981"></a> <a class="ts" data-t="993"></a> <a class="ts" data-t="1004"></a></div>
+  <div class="quote">「有了扎實的地基和好的有機架構，你就能把 slop 變成金子，用高速度出貨而不犧牲品質。」 <a class="ts" data-t="1011"></a></div>
+</section>
+
+<div class="gaps">
+  <h2>補充：值得留意的地方</h2>
+  <ul>
+    <li>3,000 個 PR 是她個人一個月的量，11,000 個是整個 Grok Bot team 一個月的量；演講沒有說明這些 PR 的大小或類型分布 <a class="ts" data-t="35"></a> <a class="ts" data-t="812"></a></li>
+    <li>0.5% 回滾率與效能改善是她提出的成果數字，演講中沒有展示衡量方法；結尾也帶有推薦自家產品（Grok Bot 做 outer loop）的成分 <a class="ts" data-t="861"></a> <a class="ts" data-t="962"></a></li>
+    <li>她刻意把 prose（rules、skills、AGENTS.md）放在金字塔最上層、份量最少，跟很多人「先寫一大份 AGENTS.md」的直覺相反 <a class="ts" data-t="164"></a></li>
+  </ul>
+</div>
+
+<footer class="foot">
+  <ul>
+    <li>原始字幕為英文自動字幕，產品名被聽成 Grokbot、Grabot、Graph Bot、Gulp bot、Growth Bot 等多種拼法，依影片說明統一為 Grok Bot；講者自稱被聽成 Potato，依說明欄統一為 Poteto。</li>
+    <li>「Cindy」只從字幕得知名字，演講中沒有提到全名或帳號。</li>
+    <li><code>statechart</code> skill 的名稱是依字幕「state chart」推斷的拼法。</li>
+    <li>時間戳是從 YouTube 字幕的原始時間定位的，可能有幾秒誤差。</li>
+    <li>如果內嵌播放器無法載入（例如直接用 file:// 開啟），點時間戳會改成在新分頁開啟 YouTube 的同一個時間點。</li>
+  </ul>
+</footer>
+</div></main>
+
+<script>
+(function(){
+  var VID = "O_zcc6Xl12g";
+  var player = null, ready = false, failed = false;
+
+  function fmt(s){ s=+s; var h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+    var mm = h ? String(m).padStart(2,"0") : String(m);
+    return (h? h+":" : "") + mm + ":" + String(x).padStart(2,"0"); }
+  function ytUrl(s){ return "https://www.youtube.com/watch?v="+VID+"&t="+s+"s"; }
+
+  // decorate timestamp chips
+  document.querySelectorAll("a.ts").forEach(function(a){
+    var t = a.getAttribute("data-t");
+    a.textContent = fmt(t);
+    a.href = ytUrl(t);
+    a.title = "跳到 " + fmt(t) + " 播放";
+    var ext = document.createElement("a");
+    ext.className = "ext"; ext.href = ytUrl(t); ext.target = "_blank"; ext.rel = "noopener";
+    ext.textContent = "↗"; ext.title = "在 YouTube 新分頁開啟";
+    a.after(ext);
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      if (ready && !failed) { player.seekTo(+t, true); player.playVideo(); }
+      else { window.open(ytUrl(t), "_blank", "noopener"); }
+    });
+  });
+
+  // build TOC from parts
+  var parts = Array.prototype.slice.call(document.querySelectorAll("section.part"));
+  var toc = document.getElementById("toc");
+  parts.forEach(function(sec){
+    var a = document.createElement("a");
+    a.href = "#" + sec.id;
+    a.innerHTML = '<span class="t">'+fmt(sec.dataset.start)+'</span><span>'+
+      sec.querySelector(".no").textContent+"｜"+sec.querySelector("h2").textContent+"</span>";
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      sec.scrollIntoView({behavior:"smooth", block:"start"});
+      if (ready && !failed) { player.seekTo(+sec.dataset.start, true); player.playVideo(); }
+    });
+    sec._toc = a;
+    toc.appendChild(a);
+  });
+
+  // highlight current part while playing
+  var lastActive = null;
+  function markActive(sec){
+    if (sec === lastActive) return;
+    if (lastActive){ lastActive.classList.remove("active"); lastActive._toc.classList.remove("active"); }
+    if (sec){ sec.classList.add("active"); sec._toc.classList.add("active");
+      var tc=document.getElementById("toc"); tc.scrollTo({left: sec._toc.offsetLeft - tc.clientWidth/2 + sec._toc.clientWidth/2, behavior:"smooth"});
+      document.getElementById("nowPart").textContent = sec.querySelector(".no").textContent+"｜"+sec.querySelector("h2").textContent; }
+    lastActive = sec;
+  }
+  setInterval(function(){
+    if (!ready || failed || !player.getCurrentTime) return;
+    var t = player.getCurrentTime(), cur = null;
+    parts.forEach(function(sec){ if (t >= +sec.dataset.start) cur = sec; });
+    markActive(cur);
+  }, 1000);
+
+  // narrow screens: collapse / expand the floating content panel
+  var tg = document.getElementById("toggle");
+  tg.addEventListener("click", function(){
+    var c = document.body.classList.toggle("collapsed");
+    tg.textContent = c ? "展開重點" : "收合重點";
+  });
+
+  // YouTube IFrame API
+  window.onYouTubeIframeAPIReady = function(){
+    var vars = { rel:0, modestbranding:1, playsinline:1 };
+    if (location.protocol.indexOf("http") === 0) vars.origin = location.origin;
+    player = new YT.Player("yt", {
+      videoId: VID, playerVars: vars,
+      events: {
+        onReady: function(){ ready = true; window.__ytPlayer = player; },
+        onError: function(){ failed = true;
+          document.getElementById("nowPart").textContent = "內嵌播放器無法載入，點時間戳會改在 YouTube 新分頁開啟"; }
+      }
+    });
+  };
+  var s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  s.onerror = function(){ failed = true; };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
