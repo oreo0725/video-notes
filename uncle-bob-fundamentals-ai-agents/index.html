@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Matt Pocock × Uncle Bob 直播重點：AI 時代的軟體基本功</title>
+<style>
+  :root{
+    --bg:#f7f6f3; --card:#ffffff; --ink:#1f2328; --muted:#5f6670; --line:#e4e2dc;
+    --accent:#c2410c; --accent-soft:#fff1e8;
+    --q:#1d4ed8; --q-soft:#eef3ff;
+    --ex:#047857; --ex-soft:#ecfdf5;
+    --warn:#a16207; --warn-soft:#fef9e7;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+  html,body{height:100%}
+  body{overflow:hidden;display:grid;grid-template-rows:min(50vh, 56.25vw) auto minmax(0,1fr)}
+  .stage{background:#000;width:100%;height:100%;min-height:0}
+  .stage > div,.stage iframe{width:100%;height:100%;display:block;border:0}
+  .bar{background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.06);
+    display:flex;align-items:center;gap:14px;padding:8px 16px;min-width:0;z-index:2}
+  .now{font-size:13px;color:var(--muted);white-space:nowrap;flex:0 0 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis}
+  .now b{color:var(--ink)}
+  nav.toc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;flex:1 1 auto;min-width:0;padding:2px 0}
+  nav.toc a{flex:0 0 auto;display:flex;gap:6px;align-items:baseline;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
+    color:var(--ink);text-decoration:none;font-size:13px;line-height:1.5;background:var(--bg);white-space:nowrap}
+  nav.toc a:hover{border-color:var(--accent)}
+  nav.toc a.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+  nav.toc .t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+  nav.toc a.active .t{color:var(--accent)}
+  main.scroller{overflow-y:auto;min-height:0;scroll-behavior:smooth}
+  .content{max-width:920px;margin:0 auto;padding:24px 24px 80px}
+  header.hero{margin-bottom:28px}
+  .kicker{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:700;text-transform:uppercase}
+  h1{font-size:28px;line-height:1.35;margin:6px 0 10px}
+  .meta{color:var(--muted);font-size:14px}
+  .meta a{color:inherit}
+  .chain{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:22px 0}
+  .chain h2{font-size:17px;margin:0 0 12px}
+  .flow{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+  .flow li{position:relative;padding:8px 0 8px 34px}
+  .flow li::before{content:attr(data-n);position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+  .flow li:not(:last-child)::after{content:"";position:absolute;left:10.5px;top:33px;bottom:-9px;width:1px;background:var(--line)}
+  .note{font-size:13.5px;color:var(--muted);background:var(--bg);border-radius:10px;padding:10px 14px;margin-top:12px}
+
+  section.part{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:18px 0;scroll-margin-top:12px}
+  section.part.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .ph .no{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px}
+  .ph h2{font-size:20px;margin:0;line-height:1.4;flex:1 1 300px}
+  .q{background:var(--q-soft);border-left:4px solid var(--q);border-radius:8px;padding:10px 14px;margin:14px 0}
+  .q .lbl{color:var(--q)}
+  .lbl{font-weight:700;font-size:13px;margin-right:6px}
+  h3{font-size:15.5px;margin:18px 0 6px;color:var(--ink)}
+  ul{margin:4px 0;padding-left:20px}
+  li{margin:4px 0}
+  .ex{background:var(--ex-soft);border-radius:8px;padding:8px 12px;margin:8px 0}
+  .ex .lbl{color:var(--ex)}
+  .quote{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:10px 0;font-weight:600}
+  .warn{background:var(--warn-soft);border-radius:8px;padding:8px 12px;margin:8px 0}
+  .warn .lbl{color:var(--warn)}
+  a.ts{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-variant-numeric:tabular-nums;font-weight:600;
+    color:var(--accent);background:var(--accent-soft);border:1px solid #fbd5bd;border-radius:999px;padding:0 8px;margin:0 2px;
+    text-decoration:none;line-height:20px;vertical-align:1px;white-space:nowrap;cursor:pointer}
+  a.ts::before{content:"▶";font-size:9px}
+  a.ts:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+  a.ext{font-size:12px;color:var(--muted);text-decoration:none;margin-left:2px}
+  footer.foot{margin-top:28px;font-size:13.5px;color:var(--muted)}
+  footer.foot li{margin:6px 0}
+  .gaps{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin:18px 0}
+  .gaps h2{font-size:18px;margin:0 0 8px}
+
+  @media (max-width:700px){
+    .content{padding:16px 14px 60px}
+    .now{display:none}
+    h1{font-size:22px}
+  }
+
+  /* ===== RWD ===== */
+  button.toggle{display:none}
+
+  /* wide: video fixed on the left half (TOC under it), content scrolls on the right half */
+  @media (min-width:1024px){
+    body{display:grid;grid-template-columns:50vw minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#121212}
+    .stage{grid-column:1;grid-row:1;height:auto;aspect-ratio:16/9}
+    .bar{grid-column:1;grid-row:2;flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px;
+      background:#121212;border:0;box-shadow:none;overflow:hidden}
+    .bar .now{max-width:none;color:#b8b8b8}
+    .bar .now b{color:#fff}
+    .bar nav.toc{flex-wrap:wrap;overflow-y:auto;align-content:flex-start}
+    .bar nav.toc a{background:#1f1f1f;border-color:#333;color:#e6e6e6}
+    .bar nav.toc a .t{color:#9a9a9a}
+    .bar nav.toc a.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .bar nav.toc a.active .t{color:#ffe3d3}
+    main.scroller{grid-column:2;grid-row:1 / 3;background:var(--bg)}
+    .content{max-width:860px;padding:28px 32px 80px}
+  }
+
+  /* narrow: video fills the whole page, content floats semi-transparent on the right */
+  @media (max-width:1023.98px){
+    body{display:block}
+    .stage{position:fixed;inset:0;z-index:1}
+    .bar{display:none}
+    main.scroller{position:fixed;z-index:5;top:12px;right:12px;bottom:12px;width:min(460px,60vw);
+      overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+      background:rgba(247,246,243,.78);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);
+      border:1px solid rgba(255,255,255,.35);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);
+      transition:transform .25s ease,opacity .25s ease}
+    .content{padding:48px 14px 40px}
+    h1{font-size:22px}
+    .chain,section.part,.gaps{background:rgba(255,255,255,.75);padding:16px}
+    .ph h2{font-size:17px;flex-basis:200px}
+    body.collapsed main.scroller{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+    button.toggle{display:block;position:fixed;z-index:6;top:20px;right:24px;
+      font:600 13px/1 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;color:#fff;background:rgba(194,65,12,.92);
+      border:0;border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  }
+  @media (max-width:560px){
+    main.scroller{width:72vw;right:8px;top:8px;bottom:8px}
+    button.toggle{top:14px;right:16px}
+  }
+</style>
+</head>
+<body>
+<div class="stage"><div id="yt"></div></div>
+<div class="bar">
+  <div class="now">目前播放：<b id="nowPart">—</b></div>
+  <nav class="toc" id="toc"></nav>
+</div>
+<button class="toggle" id="toggle" type="button">收合重點</button>
+<main class="scroller"><div class="content">
+
+
+<header class="hero">
+  <div class="kicker">直播重點整理 · YouTube Live</div>
+  <h1>Uncle Bob：用確定性工具管住 agent，軟體基本功沒有過時</h1>
+  <div class="meta">Host：Matt Pocock ／ Guest：Robert C. Martin（Uncle Bob，《Clean Code》作者）<br>
+    2026-08-19 · 56:39 · <a href="https://www.youtube.com/watch?v=zcLPGC-tvgk" target="_blank" rel="noopener">在 YouTube 開啟</a></div>
+</header>
+
+<div class="chain">
+  <h2>全場主軸：一條因果鏈</h2>
+  <ol class="flow">
+    <li data-n="1"><b>Agent 很快，但會留下一堆亂七八糟的 code</b>；code 亂到一定程度，agent 也會開始打轉、修一個壞一個 <a class="ts" data-t="682"></a></li>
+    <li data-n="2"><b>規則寫進 prompt 不可靠</b>：context 一長，中段的指示就會被忽略（lost in the middle），只能當「參考準則」 <a class="ts" data-t="830"></a></li>
+    <li data-n="3"><b>改用確定性工具</b>：CRAP 分數、mutation testing、依賴規則檢查，把 agent 關在「工具說 OK 才能停」的 loop 裡 <a class="ts" data-t="1012"></a></li>
+    <li data-n="4"><b>拆成單一職責的 agent 流水線</b>：specifier → coder → cleaner → hardener → QA，每個 agent 都從乾淨的 context 開始 <a class="ts" data-t="1216"></a></li>
+    <li data-n="5"><b>給 agent 人類的價值，不給人類的紀律</b>：品質門檻可以為 agent 調整，TDD 這類為人腦設計的操作方式不必強加 <a class="ts" data-t="2101"></a></li>
+    <li data-n="6"><b>不做大量前期規劃</b>：變更成本已接近零，回到 agile 的小步快跑與回饋 <a class="ts" data-t="2462"></a></li>
+    <li data-n="7"><b>基本功仍然重要</b>：它們是把複雜度組織成可理解形式的方法，對人和模型都一樣 <a class="ts" data-t="3223"></a></li>
+  </ol>
+  <div class="note">全場反覆出現的比喻是<b>dog doo（狗大便）</b>：agent 速度快，但會在 code 裡到處留下髒東西，問題是怎麼用工具自動清乾淨，而不是靠人工逐行 review。<br>
+  點 <span style="color:var(--accent);font-weight:600">▶ 時間</span> 會讓影片跳到那個時間點播放；點旁邊的 ↗ 會在 YouTube 新分頁開啟同一個時間點。</div>
+</div>
+
+<section class="part" id="p0" data-start="0">
+  <div class="ph"><span class="no">Part 0</span><h2>開場：浴袍與 SQL</h2><a class="ts" data-t="0"></a></div>
+  <ul>
+    <li>Matt 介紹 Uncle Bob：寫軟體的時間比 Matt 當開發者還久得多，現在也在 agent 領域留下自己的足跡 <a class="ts" data-t="8"></a></li>
+    <li>「浴袍」梗的由來：大約兩年前，他早上六點穿著浴袍坐在門廊上，想到 SQL 有多糟（SQL injection 層出不窮，用文字語言當資料庫存取介面在安全上說不通），就拿出手機開罵，成了廣受歡迎的「晨間浴袍咆哮」系列 <a class="ts" data-t="28"></a> <a class="ts" data-t="43"></a></li>
+    <li>直播當下其實是他那邊早上十點，他說正在喝第一罐 Diet Coke，所以沒問題 <a class="ts" data-t="90"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p1" data-start="120">
+  <div class="ph"><span class="no">Part 1</span><h2>Uncle Bob 的程式生涯</h2><a class="ts" data-t="120"></a></div>
+  <div class="q"><span class="lbl">提問（Matt）</span>怎麼向觀眾（包括非開發者）介紹 Uncle Bob 這號人物？ <a class="ts" data-t="100"></a></div>
+  <ul>
+    <li>他自稱就是個程式設計師，寫程式超過半世紀。第一支程式寫於 1964 年，當時 12 歲 <a class="ts" data-t="121"></a></li>
+    <li>那是母親送的 12 歲生日禮物：一台模型電腦，靠把小白管插在釘子上來寫程式，本質上是個 3-bit 有限狀態機，但讓他著迷不已 <a class="ts" data-t="145"></a></li>
+    <li>父親買給他 Fortran、COBOL、PL/I 的書，他全讀完；沒有機器可以跑，就在紙上寫程式、在腦中執行 <a class="ts" data-t="166"></a></li>
+    <li>16 歲接到一點寫 code 的臨時工作，18 歲有了正式工作，從此一直當程式設計師 <a class="ts" data-t="184"></a></li>
+    <li>Matt 提到《Clean Code》是軟體工程書單裡最常被引用的一本；Uncle Bob 拿出第二版給觀眾看 <a class="ts" data-t="209"></a> <a class="ts" data-t="210"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p2" data-start="252">
+  <div class="ph"><span class="no">Part 2</span><h2>AI 出現後，你的工作方式怎麼變了？</h2><a class="ts" data-t="252"></a></div>
+  <div class="q"><span class="lbl">提問（Matt）</span>你在 pre-AI 時代工作了幾乎整個軟體史，AI 出現之後對你來說有什麼改變？ <a class="ts" data-t="252"></a></div>
+  <h3>起點：快，但讓他變慢 <a class="ts" data-t="258"></a></h3>
+  <ul>
+    <li>去年 12 月聖誕節前後他被嚇了一跳。之前玩過 ChatGPT、Grok 等，沒什麼感覺 <a class="ts" data-t="258"></a></li>
+    <li>第一個用的 agent 是早期的 Grok。叫它寫 code，寫得很差，但寫出來了；他就讓它加入手上的專案 <a class="ts" data-t="284"></a></li>
+    <li>結果他一直在幫它收拾，它總在 code 裡留下「dog doo」 <a class="ts" data-t="306"></a></li>
+    <li>感想：它很快，但它讓我變慢，這點很讓人挫折 <a class="ts" data-t="318"></a></li>
+  </ul>
+  <h3>轉念：因為它快，它能做人做不到的事 <a class="ts" data-t="330"></a></h3>
+  <div class="ex"><span class="lbl">例子：2000 年代初的 CRAP 指標</span>CRAP 是一個縮寫：同時量測 test coverage 和每個函式的 cyclomatic complexity，用公式算出分數，代表這個函式有多「爛」。他當年跑在一個大專案上，找出一堆爛函式，但逐一修正、重寫測試要花太久，而且程式都能動，覺得負擔不起，只好擱置 <a class="ts" data-t="371"></a> <a class="ts" data-t="399"></a></div>
+  <div class="ex"><span class="lbl">例子：mutation testing</span>工具把原始碼中的負號改正號、小於改大於、等於改不等於……每改一處就跑一次完整測試，預期測試要失敗；沒失敗就是「存活的突變體（surviving mutant）」，必須消滅。2000 年左右他在同一個專案上跑：測試一輪 4 分鐘、要跑幾百次，只能整晚跑。找到一堆存活突變體也都修了，但無法放進日常 build 流程 <a class="ts" data-t="403"></a> <a class="ts" data-t="436"></a> <a class="ts" data-t="443"></a></div>
+  <ul>
+    <li>今年初他想到：agent 很快、不在乎工作多無聊、會照指示做。於是叫它對剛寫的 code 跑 CRAP 再清理，也跑 mutation testing，原本一整晚的工作大約 30 分鐘，並把缺的測試補齊 <a class="ts" data-t="453"></a> <a class="ts" data-t="494"></a></li>
+    <li>他覺得這可能就是清掉 agent 留下的 dog doo 與冗餘的方法，於是持續加工具，讓 agent 達到相當不錯的品質 <a class="ts" data-t="503"></a></li>
+  </ul>
+  <h3>他現在的原則 <a class="ts" data-t="520"></a></h3>
+  <ul>
+    <li>目標是讓自己<b>完全不需要看 code</b>，可以信任 agent 的產出 <a class="ts" data-t="536"></a></li>
+    <li>用其他方式驗證 code 還算體面：確認 CRAP 分數夠低、不時抽查 code、再加上一堆其他測試 <a class="ts" data-t="551"></a></li>
+  </ul>
+  <div class="quote">「它們處理 code 很快，我處理 code 很慢。所以 code 交給它們，我負責 code 周邊的一切，確保整體沒問題。」 <a class="ts" data-t="563"></a></div>
+  <ul>
+    <li>Matt 的轉述：把自己從 code 與人工 review 中抽離，在 code 外圍蓋起鷹架，把 agent 綁進盡可能緊的束縛衣，讓它無法犯錯 <a class="ts" data-t="590"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p3" data-start="620">
+  <div class="ph"><span class="no">Part 3</span><h2>為什麼要在乎爛 code？確定性工具 vs. steering</h2><a class="ts" data-t="620"></a></div>
+  <div class="q"><span class="lbl">提問（Matt）</span>agent 這麼快，為什麼還要在乎爛 code？為什麼不一路推進，直到 bug 消失就好？ <a class="ts" data-t="625"></a></div>
+  <ul>
+    <li>早期他讓 Grok 做事、不清理就直接做下一件，mess 越堆越多，他觀察到 agent <b>變慢、開始吃力</b> <a class="ts" data-t="650"></a></li>
+    <li>它會改一個地方卻不小心弄壞另一處，修好又弄壞別的，開始原地打轉 <a class="ts" data-t="682"></a></li>
+    <li>結論：agent 也許快、也許相對聰明，但跟人一樣會受亂 code 影響。門檻可能不同，但門檻確實存在；code 亂到一定程度，agent 就會空轉、把局面弄得更糟 <a class="ts" data-t="690"></a></li>
+    <li>他甚至遇過 agent 直接放棄，意思大約是「我處理不了這個了」（他強調是轉述，不是原話） <a class="ts" data-t="712"></a></li>
+  </ul>
+  <div class="q"><span class="lbl">追問（Matt）</span>多數人遇到這種狀況會往 CLAUDE.md／AGENTS.md 塞指示，也就是 Matt 說的 steering；你卻用確定性的機制。你有做 steering 嗎？ <a class="ts" data-t="748"></a> <a class="ts" data-t="758"></a></div>
+  <ul>
+    <li>一開始他也是這樣：prompt 裡寫 TDD 怎麼做、clean code 怎麼做、code 該長怎樣，最後變成一份 5–10 頁的文件（他開玩笑說乾脆把整本書餵進去算了） <a class="ts" data-t="772"></a></li>
+    <li>但他發現模型把這些規則當成《神鬼奇航》裡說的那樣：<b>比較像是「參考準則」</b>，可能遵守也可能不遵守（Matt 說他腦中浮現的正是同一個比喻） <a class="ts" data-t="798"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">技術原因：lost in the middle</span>context window 變長時，開頭和結尾的內容比中段更受重視。開頭寫的東西只要夠長，也會被推進中段：前三句也許還保有優先權，第 50、80 句就消失在中段了。確定性工具不會這樣消失 <a class="ts" data-t="830"></a> <a class="ts" data-t="860"></a> <a class="ts" data-t="883"></a></div>
+  <div class="quote">「關鍵是把初始 prompt 精簡到絕對最小，讓它盡量留在高優先區；然後事後用確定性工具把關。」 <a class="ts" data-t="896"></a></div>
+  <div class="ex"><span class="lbl">Matt 的對照：smart zone 與 dumb zone</span>這個說法 Matt 說是借自 Dex Horthy：context window 前段（例如前 150k tokens）很聰明，越往後 transformer 的 attention 關係越被稀釋，像每個 token 都在越來越擠的房間裡大喊，訊號被雜訊淹沒 <a class="ts" data-t="912"></a> <a class="ts" data-t="934"></a></div>
+</section>
+
+<section class="part" id="p4" data-start="953">
+  <div class="ph"><span class="no">Part 4</span><h2>自動檢查會不會太多？Agent loop 的取捨</h2><a class="ts" data-t="953"></a></div>
+  <div class="q"><span class="lbl">提問（Matt）</span>檢查不像 steering 那樣佔用 context，好像可以一層層疊上去。強型別、測試……自動檢查有沒有「太多」的時候？ <a class="ts" data-t="953"></a> <a class="ts" data-t="967"></a></div>
+  <ul>
+    <li>這正是他努力想搞清楚的事。一定有太多的時候：把 agent 拖慢到比人還慢，就輸了 <a class="ts" data-t="978"></a></li>
+    <li>只要生產力仍比人高就還領先；目前他看到的差距大約是 2 到 4 倍 <a class="ts" data-t="999"></a></li>
+    <li>用確定性工具，本質上是把 agent <b>放進 loop</b>：「你必須一直改，直到這個工具說 OK」。agent 會一圈圈補測試、降 cyclomatic complexity、拆函式，花不少時間才達標 <a class="ts" data-t="1012"></a></li>
+    <li>這是<b>用生產力換品質</b>，某個點一定會撐不住，但他還沒找到那個終點 <a class="ts" data-t="1041"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p5" data-start="1055">
+  <div class="ph"><span class="no">Part 5</span><h2>多 agent 系統：specifier → coder → cleaner → hardener → QA</h2><a class="ts" data-t="1055"></a></div>
+  <ul>
+    <li>Uncle Bob 現在在讓多個 agent 互相交接：一個做、下一個 review、再下一個測試、再下一個強化。溝通成本高得離譜，但仍比人快很多 <a class="ts" data-t="1055"></a> <a class="ts" data-t="1066"></a></li>
+  </ul>
+  <div class="q"><span class="lbl">提問（Matt）</span>這可能是兩人有分歧的地方：Matt 一向懷疑「我裁掉所有人，現在有一百個 agent、各有角色、各有 email 帳號」那種說法。他唯一的例外是 implement + review 兩段：實作者像 red-green-refactor，只要讓測試通過、不必漂亮；reviewer 直接拿到 diff、不必探索，任務範圍小，可以塞更多 steering。你的實作者、reviewer、hardener 各做什麼？ <a class="ts" data-t="1090"></a> <a class="ts" data-t="1118"></a> <a class="ts" data-t="1140"></a></div>
+  <h3>多 agent 的優缺點 <a class="ts" data-t="1154"></a></h3>
+  <ul>
+    <li>優點一：可以平行跑，例如同時三個 coder，他的筆電能撐的遠不只三個 <a class="ts" data-t="1157"></a></li>
+    <li>優點二：每個 agent 只做一件事，context window 受控，lost in the middle 問題小很多，開頭可以多放「幾條」（不是很多條）規則，遵守度較好 <a class="ts" data-t="1181"></a></li>
+    <li>可以設計成 agent 出生、做完任務、死去，下一個以乾淨的 context 進場 <a class="ts" data-t="1188"></a></li>
+    <li>缺點：啟動時間長，一個 agent 光啟動就要 10–15 秒，之後還得重新摸清整個 context <a class="ts" data-t="1200"></a></li>
+  </ul>
+  <h3>他的流水線 <a class="ts" data-t="1216"></a></h3>
+  <ul>
+    <li><b>Specifier</b>：把人寫的文件轉成 Gherkin（given/when/then 的高階 acceptance test）和 QA 程序（從 UI 操作系統的 system test）。QA 程序要以人的視角寫：「你是人類，在 UI 上操作這個系統，你必須證明系統能運作」 <a class="ts" data-t="1216"></a> <a class="ts" data-t="1227"></a> <a class="ts" data-t="1251"></a></li>
+    <li><b>Coder</b>：寫 unit test 和實作 story 的 code，並讓 Gherkin 通過 <a class="ts" data-t="1270"></a></li>
+    <li><b>Cleaner</b>：跑 CRAP 分析加一般 code review，清掉實作者留下的爛攤子（「到那時實作者一定已經弄得一團糟」） <a class="ts" data-t="1283"></a></li>
+    <li><b>Hardener</b>：跑 mutation testing，而且「毫不留情」，要 100% coverage、每個等號和小於號都要測到，耗時很長 <a class="ts" data-t="1299"></a> <a class="ts" data-t="1302"></a></li>
+    <li><b>QA agent</b>：把書面 QA 文件轉成可執行的腳本去操作系統，產生確定性的結果 <a class="ts" data-t="1321"></a> <a class="ts" data-t="1326"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">數字：一小時 vs. 半天</span>單一 agent 五分鐘能做完、但品質可疑的任務，走完整條流水線約一小時；人來做大約半天。所以約有 4–5 倍生產力提升，而且品質遠高於人會投入的程度 <a class="ts" data-t="1347"></a> <a class="ts" data-t="1353"></a> <a class="ts" data-t="1363"></a></div>
+  <ul>
+    <li>Matt：這是先花掉生產力、之後賺回來，是對自己 codebase 的投資 <a class="ts" data-t="1380"></a></li>
+  </ul>
+  <h3>Context 的「軌跡（trajectory）」 <a class="ts" data-t="1393"></a></h3>
+  <ul>
+    <li>Matt 的觀察：一旦在某個 session 把 agent 往某個方向帶（例如「這裡要測 UI」），之後每次改動它都會沿著那條軌跡走；唯一清除軌跡的方法是清空 context。所以只求能動的實作者，軌跡沒有追求 100% coverage 的那個嚴苛 <a class="ts" data-t="1393"></a> <a class="ts" data-t="1418"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">比喻：咖啡與肥皂劇</span>你正和模型聊什麼咖啡好、怎麼沖，有人路過聊起昨晚的肥皂劇，這段話被收進 context。從此所有咖啡相關的回答都扯到肥皂劇，模型分不出來。只要 context 內容一致、方向不混亂，就不容易出現離譜的幻覺 <a class="ts" data-t="1463"></a> <a class="ts" data-t="1475"></a> <a class="ts" data-t="1496"></a></div>
+  <ul>
+    <li>Matt 補充：幻覺與錯位永遠是風險；這種讓不同 agent 輪番猛攻的「關卡（gauntlet）」是排除它的好方法 <a class="ts" data-t="1505"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p6" data-start="1526">
+  <div class="ph"><span class="no">Part 6</span><h2>架構與模組設計</h2><a class="ts" data-t="1526"></a></div>
+  <div class="q"><span class="lbl">提問（Matt）</span>你前期做多少規劃？怎麼看 codebase 的內部結構？測試和 mutation testing 都很好，但如果 API 設計很差、模組形狀很爛，這跟自動檢查怎麼互動？ <a class="ts" data-t="1526"></a> <a class="ts" data-t="1549"></a></div>
+  <ul>
+    <li>直到上個月左右，這部分他都手動做（但仍透過 agent）：讓 agent 建好系統，再質問它結構是什麼、模組有哪些、彼此怎麼溝通 <a class="ts" data-t="1565"></a></li>
+    <li>答案往往讓他嚇壞了 <a class="ts" data-t="1589"></a></li>
+    <li>然後他自己設計模組結構，告訴 agent 應該怎麼切分、怎麼溝通，給它實作計畫去執行 <a class="ts" data-t="1594"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">工具：架構檢視器</span>他讓 agent 幫他做了一個架構檢視器，畫出類似 UML 的圖，顯示模組結構與依賴方向；點模組可以看到子模組，再點會直接打開 code，可以在任何層級檢視架構。他說這非常有用 <a class="ts" data-t="1613"></a> <a class="ts" data-t="1615"></a></div>
+  <div class="ex"><span class="lbl">工具：依賴規則檢查</span>另一個確定性工具：在一份精簡的規格檔裡定義哪個模組可以／不可以依賴哪個、依賴該往哪流。agent 不能違反；最後有檢查器把關，違反了就得修，通常是反轉依賴、插入 interface 或把模組拆成兩半 <a class="ts" data-t="1648"></a> <a class="ts" data-t="1661"></a> <a class="ts" data-t="1670"></a></div>
+  <div class="warn"><span class="lbl">他坦白</span>他正試著把模組設計本身也自動化，但到目前為止「沒什麼成果」。Matt 說自己完全在同一條船上 <a class="ts" data-t="1684"></a></div>
+  <div class="q"><span class="lbl">追問（Matt）</span>好的模組結構帶來的槓桿到底是什麼？ <a class="ts" data-t="1700"></a></div>
+  <ul>
+    <li>跟髒 code vs. clean code 是同一個論點：切分良好、介面有紀律的東西，人能掌握，因為人腦擅長分隔；模型也一樣，門檻也許不同 <a class="ts" data-t="1712"></a></li>
+    <li>agent 能專注在一個模組上、而那個模組的主題一致（套用 Matt 的「軌跡」說法）時，表現好得多；模組裡塞滿各種東西，agent 就會困惑「我到底在這裡幹嘛」。這就是咖啡與肥皂劇的論點 <a class="ts" data-t="1741"></a></li>
+  </ul>
+  <div class="q"><span class="lbl">追問（Matt）</span>Matt 也很喜歡 John Ousterhout 的 deep modules：shallow module 介面寬、藏的東西少；deep module 介面小、藏很多資訊。模型可以只讀介面、不必理解實作，這跟你的做法吻合嗎？ <a class="ts" data-t="1797"></a> <a class="ts" data-t="1808"></a></div>
+  <ul>
+    <li>完全吻合。模型會注意介面名稱和結構，讓它可以不讀底下的 code，這<b>既是風險也是優勢</b>；只要 code 一致就沒問題 <a class="ts" data-t="1832"></a> <a class="ts" data-t="1835"></a></li>
+    <li>模型也會讀測試來理解系統在做什麼。任何改善 code 結構的做法，都有助於模型理解 code <a class="ts" data-t="1845"></a></li>
+    <li>他提到《Clean Code》第二版的附錄有一段他與 John Ousterhout 的長篇辯論，他自己玩得很開心（「不知道 John 開不開心」）；Matt 也看過兩人在 YouTube 上的對談，說這正是邀他來的原因 <a class="ts" data-t="1855"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p7" data-start="1890">
+  <div class="ph"><span class="no">Part 7</span><h2>《Clean Code》有什麼該改寫的？</h2><a class="ts" data-t="1890"></a></div>
+  <div class="q"><span class="lbl">提問（Matt）</span>我們一直在說這些做法沒變，只是以前沒有人力推過整個關卡。那書裡有沒有什麼建議（例如保持函式短小）現在該丟掉或更新？ <a class="ts" data-t="1890"></a></div>
+  <h3>一、門檻（threshold） <a class="ts" data-t="1941"></a></h3>
+  <ul>
+    <li>agent 能處理的複雜度和人不同：它們的短期記憶非常大，而且完全精確 <a class="ts" data-t="1948"></a></li>
+    <li>所以他放寬函式允許的大小，方法是調 CRAP 分數：給人用時他會壓在 4 以下，給 agent 設 6，考慮推到 8。門檻在哪並不好找 <a class="ts" data-t="1966"></a> <a class="ts" data-t="1972"></a></li>
+    <li>CRAP 本質上看 cyclomatic complexity（函式裡有幾條路徑）。在 100% coverage 下，CRAP 6 代表函式有 6 條路徑、全都有測試覆蓋。CRAP 的目標就是：全部被測到，再限制複雜度 <a class="ts" data-t="1990"></a> <a class="ts" data-t="2003"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">他的警語</span>他跟 agent 辯論過門檻，agent 覺得 6 大概不錯，但「你不能相信任何跟 agent 的辯論」，他只是還是會去辯 <a class="ts" data-t="2013"></a></div>
+  <h3>二、紀律（discipline） <a class="ts" data-t="2033"></a></h3>
+  <ul>
+    <li>他是 TDD 的大力倡導者，但 TDD 是因為人腦的運作方式才需要的人類紀律，他不會、也不打算強加在 agent 身上 <a class="ts" data-t="2033"></a> <a class="ts" data-t="2041"></a></li>
+    <li>叫 agent 寫一行測試、一行 production code、再一行測試，他認為沒有意義；對人（至少對他）則有很大好處 <a class="ts" data-t="2049"></a></li>
+    <li>他允許 agent 像 John Ousterhout 那樣：先寫一個函式、再寫它的測試，接著下一個。就算他要求高紀律的 TDD，agent 最後也總是回到這種做法，所以他判斷大概沒問題 <a class="ts" data-t="2077"></a> <a class="ts" data-t="2083"></a></li>
+  </ul>
+  <div class="quote">「把人類的紀律強加給 agent 大概是錯的；把人類的價值強加給 agent 不是錯的。只是有些門檻可能需要調整。」 <a class="ts" data-t="2098"></a> <a class="ts" data-t="2101"></a></div>
+  <ul>
+    <li>Matt 的詮釋：這是短期記憶的問題。TDD 適合短期記憶很小的人類，記得住寫一個測試、再剛好記得住讓它通過，中間還能去倒杯咖啡 <a class="ts" data-t="2121"></a> <a class="ts" data-t="2133"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p8" data-start="2146">
+  <div class="ph"><span class="no">Part 8</span><h2>AI 時代還要前期規劃嗎？回到 agile</h2><a class="ts" data-t="2146"></a></div>
+  <div class="q"><span class="lbl">提問（Matt）</span>交給 specifier 之前你做多少規劃？把錯的工作丟進關卡非常浪費。 <a class="ts" data-t="2153"></a></div>
+  <ul>
+    <li>人總想一直 specify 再交給 agent。這是很古老的誘惑：70 年代就經歷過，導致 waterfall；agile 革命就是對它的回應，因為最後做出來的東西從來不像計畫 <a class="ts" data-t="2185"></a></li>
+    <li>他試過（包括這週），每次都是災難，而且結局總是一樣 <a class="ts" data-t="2226"></a></li>
+    <li>agent 跑到一半，人才發現它們沒辦法照計畫走，因為人沒想到所有事，而 agent 又沒人那麼有判斷力，於是亂跑；人只好停下、退回、重寫計畫、重新開始 <a class="ts" data-t="2240"></a></li>
+    <li>他放棄了，改試 agile：先讓 agent 做一兩個 story，看看架構，可能要人工介入整理，再做下幾個 story <a class="ts" data-t="2257"></a> <a class="ts" data-t="2268"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">他坦白</span>不確定這樣會不會順利；最後那個人工整理的步驟可能永遠擺脫不掉，他在找方法，但不知道是否可能 <a class="ts" data-t="2281"></a></div>
+  <ul>
+    <li>Matt：「蓋東西」這段勞動大幅縮短了，但前期規劃和事後 review 仍一樣難、一樣花時間；做出錯的東西依然可能發生 <a class="ts" data-t="2313"></a> <a class="ts" data-t="2321"></a></li>
+    <li>Matt 提到現在有人在「plan maxing」：把 spec 丟給七個不同 agent 反覆打磨再實作 <a class="ts" data-t="2330"></a></li>
+    <li>Uncle Bob：agent 超愛寫計畫，會加油添醋、寫得很漂亮、細節滿滿，然後在最後崩潰 <a class="ts" data-t="2347"></a> <a class="ts" data-t="2351"></a> <a class="ts" data-t="2357"></a></li>
+    <li>業界正流行 spec-driven development，他的印象是這大概行不通，他的實驗結果也不好；他認為應該回到 agile：做一點、拿回饋、再做一點、重新組織 <a class="ts" data-t="2366"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">比喻：一塊錢改一次的房子</span>如果每次叫包商修改（包括打地基、蓋屋頂）都只要 1 美元，你會付幾千美元請建築師畫出完美藍圖、再讓包商一次蓋好？還是直接跟包商說「地基打這裡」「不對，改一下」「廚房放這、客廳放那」「讓孩子走一遍……動線很爛，把樓梯移走」？顯然是後者 <a class="ts" data-t="2399"></a> <a class="ts" data-t="2415"></a> <a class="ts" data-t="2450"></a></div>
+  <div class="quote">「變更的成本已經降到我想我們這輩子能達到的最接近零。既然如此，何必做昂貴的前期規劃？就一直調、一直調，直到看起來對為止。」 <a class="ts" data-t="2462"></a> <a class="ts" data-t="2482"></a></div>
+  <div class="warn"><span class="lbl">他的保留</span>他說「變更成本接近零」這個預測自己大概會輸，但方向不變 <a class="ts" data-t="2470"></a></div>
+</section>
+
+<section class="part" id="p9" data-start="2496">
+  <div class="ph"><span class="no">Part 9</span><h2>Spec 要保存嗎？把成品當成規格</h2><a class="ts" data-t="2496"></a></div>
+  <div class="q"><span class="lbl">提問（Matt）</span>Matt 很反感「spec-driven development」這個標籤：每次交代 agent 任何資訊都可以叫 spec，跟同事說「修一下 header 的 loading」算不算？他認為真正的差別在於：你有沒有把 spec 保存下來、之後還會回頭看？你會把所有 spec 放在 repo 裡嗎？ <a class="ts" data-t="2496"></a> <a class="ts" data-t="2536"></a></div>
+  <ul>
+    <li>不會。他的 spec 是暫時的（ephemeral），變化很大、他一直調，最後就丟掉 <a class="ts" data-t="2553"></a></li>
+    <li>以前人寫的 source code 就是最終的規格；現在 source code 還在，但不是人寫的。很多人覺得失落，認為一定要有一份人寫的東西在前面定義一切。但他認為 agent 的產出歸根究柢也是人產出的 <a class="ts" data-t="2561"></a></li>
+    <li>他最近的做法：不寫 spec 去定義想要什麼或已有什麼，而是<b>看成品，說「這就是規格」</b> <a class="ts" data-t="2605"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：他公開的工具</span>他有 Clojure、Java、Go 版的 CRAP 工具（都是讓 agent 寫的）、mutation tester、agent harness 等。他告訴大家：別下載，那是為他自己寫的；讓你的 agent 去看它們，再幫你做一個自己的版本。他認為這比寫 spec 更能傳達一個東西的本質，同時可以客製化 <a class="ts" data-t="2612"></a> <a class="ts" data-t="2625"></a> <a class="ts" data-t="2635"></a></div>
+  <ul>
+    <li>Matt：agent 很奇怪的一點是，你丟東西給它，它真的會讀。丟一份大 spec 給人，讀完率大概 20%（他說這可能還太樂觀，也許 5%） <a class="ts" data-t="2651"></a> <a class="ts" data-t="2658"></a></li>
+    <li>Uncle Bob 補一刀：反過來，agent 寫的東西人不會讀。Matt：它們期待我們讀它們寫的一切，但我們就是不讀，非常單向 <a class="ts" data-t="2672"></a></li>
+    <li>Matt 好奇長期跟 agent 溝通（他用口述）會怎麼改變人際關係，「人生模仿藝術」 <a class="ts" data-t="2696"></a> <a class="ts" data-t="2702"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p10" data-start="2712">
+  <div class="ph"><span class="no">Part 10</span><h2>戰術 vs. 戰略程式設計：新人怎麼學？</h2><a class="ts" data-t="2712"></a></div>
+  <div class="q"><span class="lbl">提問（Matt）</span>借用 John Ousterhout 的區分：tactical programming 像前線打仗的士官，strategic programming 像指揮戰局的將軍。agent 很擅長戰術、很不擅長戰略。AI 吃掉了戰術層的工作，新人要怎麼學會戰略程式設計？大家想要的是「把你的腦袋給我」。 <a class="ts" data-t="2722"></a> <a class="ts" data-t="2746"></a> <a class="ts" data-t="2761"></a> <a class="ts" data-t="2794"></a></div>
+  <div class="warn"><span class="lbl">他坦白</span>這個問題他常被問，但沒有完美答案，因為他真的不知道 <a class="ts" data-t="2800"></a></div>
+  <h3>他設想的學習路徑 <a class="ts" data-t="2810"></a></h3>
+  <ul>
+    <li>程式設計師的學習方式（不論在大學或其他地方）應該是<b>寫 code</b>，寫個一年左右，才知道 agent 面對的是什麼 <a class="ts" data-t="2819"></a></li>
+    <li>進到大量使用 agent 的公司後，新人應該<b>被當成 agent 對待</b>：帶 agent 的 lead engineer 給你跟 agent 一樣的任務，讓你受同樣的確定性工具檢驗 <a class="ts" data-t="2841"></a></li>
+    <li>花幾個月處於這種狀態，生產力極低，但學到非常多。通過這個關卡之後，也許才能被信任去帶自己的 agent <a class="ts" data-t="2867"></a></li>
+    <li>不能完全脫離 code <a class="ts" data-t="2880"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：週末寫組合語言</span>大約十年前他常建議：沒寫過組合語言的人，花一個週末寫寫看，才知道底層發生什麼；只寫 Java 的人活在幻想世界，還有你不懂的魔法。他認為這在新的學習路徑中依然成立：從 binary、組合語言、C、Python 之類的高階語言，到 agent 與確定性工具，最後才能在監督下戰略性地指揮 agent <a class="ts" data-t="2897"></a> <a class="ts" data-t="2907"></a> <a class="ts" data-t="2923"></a> <a class="ts" data-t="2944"></a></div>
+  <div class="q"><span class="lbl">追問（Matt）</span>公司看到一個只做戰術工作的新人，會想「Uncle Bob 那五個 hardener 只要一小部分成本」。而且戰略程式設計的回饋週期很長，做六個月就跳槽的人可能永遠看不到九個月後才浮現的錯誤；不過有了 agent，回饋變快了。你當初是怎麼看出 agent 在犯錯的？ <a class="ts" data-t="2993"></a> <a class="ts" data-t="3011"></a> <a class="ts" data-t="3029"></a> <a class="ts" data-t="3052"></a></div>
+  <ul>
+    <li>一開始是直接看 code，看到 dog doo。但重點不在這 <a class="ts" data-t="3058"></a></li>
+    <li>重點是下一步：他<b>看著它們掙扎（thrash）</b>，並認出那種掙扎，因為他自己經歷過。新手進來認不出那種掙扎 <a class="ts" data-t="3061"></a> <a class="ts" data-t="3074"></a></li>
+    <li>他是在實戰中吃苦學會的（school of hard knocks） <a class="ts" data-t="3079"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">推薦：讀那些「沒人讀的舊書」</span>這個主題有大量資料，舊書正因為舊而沒人讀，但非常好：Tom DeMarco、Ed Yourdon 的著作，Matt 補上《The Pragmatic Programmer》。年輕時讀，能培養對高層戰略的感覺；要過濾掉 70、80 年代過時的部分，但那正是這些教訓被學到的年代。之後還是得親身體會 <a class="ts" data-t="3088"></a> <a class="ts" data-t="3090"></a> <a class="ts" data-t="3099"></a> <a class="ts" data-t="3108"></a> <a class="ts" data-t="3133"></a> <a class="ts" data-t="3152"></a></div>
+  <div class="quote">Uncle Bob：所以新人應該當幾個月的 agent。Matt：成為 agent，讓 agent 委派工作給你，當 agent 的 sub-agent。 <a class="ts" data-t="3157"></a> <a class="ts" data-t="3165"></a></div>
+</section>
+
+<section class="part" id="p11" data-start="3175">
+  <div class="ph"><span class="no">Part 11</span><h2>軟體基本功還重要嗎？</h2><a class="ts" data-t="3175"></a></div>
+  <div class="q"><span class="lbl">提問（Matt）</span>聽起來軟體基本功還是重要。為什麼？你會對說它不重要的人說什麼？ <a class="ts" data-t="3176"></a></div>
+  <ul>
+    <li>理由跟過去一樣。他引用一句他認為是 Dijkstra 說的話（他自己說可能記錯）：軟體是人類嘗試過最複雜的事 <a class="ts" data-t="3209"></a></li>
+    <li>因此基本功是把複雜度組織成可被理解的形式的方法，不只人能理解，模型也能，因為模型本來就是仿照人建出來的 <a class="ts" data-t="3223"></a></li>
+    <li>現在覺得基本功不重要的人會學到教訓，而且是吃苦學到，不會太久；也許比他預期的久，因為 agent 很強。但他看過 agent 撞牆，知道那面牆存在，不想再撞一次 <a class="ts" data-t="3250"></a> <a class="ts" data-t="3265"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">類比：每一次抽象層的爬升</span>抽象層從 binary 到組合語言、到編譯器，現在到了模型這一層。每往上一步，下層的人都抱怨「這會毀掉一切、我們會失業、簡單到五歲小孩都能寫 code」，當年連 binary 那一代都這樣說。現在也一樣：不會毀掉一切，同樣的規則、同樣的基本功因同樣的理由存在 <a class="ts" data-t="3276"></a> <a class="ts" data-t="3281"></a> <a class="ts" data-t="3310"></a> <a class="ts" data-t="3327"></a></div>
+  <div class="quote">「你現在丟掉的規則，一年後會從地上撿回來、拍掉灰塵，想起自己為什麼需要它們。」 <a class="ts" data-t="3334"></a></div>
+  <ul>
+    <li>Matt 收尾：他記得 Plato 說過書寫會讓人變笨，同樣的抽象化爭論從希臘人就有了 <a class="ts" data-t="3344"></a></li>
+    <li>直播約 1,500 人觀看；Uncle Bob 再秀一次《Clean Code》，玩笑說要回去穿浴袍 <a class="ts" data-t="3363"></a> <a class="ts" data-t="3382"></a></li>
+  </ul>
+</section>
+
+<div class="gaps">
+  <h2>補充：兩人的同與異</h2>
+  <ul>
+    <li><b>一致</b>：都認為 steering 指示在長 context 中會被稀釋，模組化設計對 agent 有巨大槓桿，且都還沒能把架構設計自動化 <a class="ts" data-t="912"></a> <a class="ts" data-t="1684"></a></li>
+    <li><b>分歧</b>：Matt 對多角色 agent 團隊持懷疑，只接受 implement + review；Uncle Bob 用五段式流水線，並接受約 4–5 倍提速、遠低於單一 agent 的速度來換品質 <a class="ts" data-t="1090"></a> <a class="ts" data-t="1347"></a></li>
+    <li><b>值得留意</b>：Uncle Bob 的數字（2–4 倍、4–5 倍、CRAP 門檻 6–8）都是他個人實驗的估計，他也多次承認還沒找到「檢查太多」的臨界點與自動化模組設計的方法 <a class="ts" data-t="999"></a> <a class="ts" data-t="1041"></a> <a class="ts" data-t="1972"></a></li>
+  </ul>
+</div>
+
+<footer class="foot">
+  <ul>
+    <li>原始字幕沒有標說話者，提問者和回答者是依對話內容判斷的。</li>
+    <li>「dog doo」是 Uncle Bob 對 agent 留下的髒亂 code 的戲稱；自動字幕聽成 dog dude／dog do。</li>
+    <li>「smart zone／dumb zone」Matt 說借自 Dex Horthy（字幕聽成 Dex Hardy）。</li>
+    <li>「軟體是人類嘗試過最複雜的事」Uncle Bob 說他認為出自 Dijkstra，但他自己表示可能記錯；本頁照他的說法呈現。</li>
+    <li>Matt 說「書寫會讓人變笨」出自 Plato；這個論點在 Plato 的《Phaedrus》中是借 Socrates 之口說出。</li>
+    <li>時間戳是從 YouTube 字幕的原始時間定位的，可能有幾秒誤差。</li>
+    <li>如果內嵌播放器無法載入（例如直接用 file:// 開啟），點時間戳會改成在新分頁開啟 YouTube 的同一個時間點。</li>
+  </ul>
+</footer>
+</div></main>
+
+<script>
+(function(){
+  var VID = "zcLPGC-tvgk";
+  var player = null, ready = false, failed = false;
+
+  function fmt(s){ s=+s; var h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+    var mm = h ? String(m).padStart(2,"0") : String(m);
+    return (h? h+":" : "") + mm + ":" + String(x).padStart(2,"0"); }
+  function ytUrl(s){ return "https://www.youtube.com/watch?v="+VID+"&t="+s+"s"; }
+
+  // decorate timestamp chips
+  document.querySelectorAll("a.ts").forEach(function(a){
+    var t = a.getAttribute("data-t");
+    a.textContent = fmt(t);
+    a.href = ytUrl(t);
+    a.title = "跳到 " + fmt(t) + " 播放";
+    var ext = document.createElement("a");
+    ext.className = "ext"; ext.href = ytUrl(t); ext.target = "_blank"; ext.rel = "noopener";
+    ext.textContent = "↗"; ext.title = "在 YouTube 新分頁開啟";
+    a.after(ext);
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      if (ready && !failed) { player.seekTo(+t, true); player.playVideo(); }
+      else { window.open(ytUrl(t), "_blank", "noopener"); }
+    });
+  });
+
+  // build TOC from parts
+  var parts = Array.prototype.slice.call(document.querySelectorAll("section.part"));
+  var toc = document.getElementById("toc");
+  parts.forEach(function(sec){
+    var a = document.createElement("a");
+    a.href = "#" + sec.id;
+    a.innerHTML = '<span class="t">'+fmt(sec.dataset.start)+'</span><span>'+
+      sec.querySelector(".no").textContent+"｜"+sec.querySelector("h2").textContent+"</span>";
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      sec.scrollIntoView({behavior:"smooth", block:"start"});
+      if (ready && !failed) { player.seekTo(+sec.dataset.start, true); player.playVideo(); }
+    });
+    sec._toc = a;
+    toc.appendChild(a);
+  });
+
+  // highlight current part while playing
+  var lastActive = null;
+  function markActive(sec){
+    if (sec === lastActive) return;
+    if (lastActive){ lastActive.classList.remove("active"); lastActive._toc.classList.remove("active"); }
+    if (sec){ sec.classList.add("active"); sec._toc.classList.add("active");
+      var tc=document.getElementById("toc"); tc.scrollTo({left: sec._toc.offsetLeft - tc.clientWidth/2 + sec._toc.clientWidth/2, behavior:"smooth"});
+      document.getElementById("nowPart").textContent = sec.querySelector(".no").textContent+"｜"+sec.querySelector("h2").textContent; }
+    lastActive = sec;
+  }
+  setInterval(function(){
+    if (!ready || failed || !player.getCurrentTime) return;
+    var t = player.getCurrentTime(), cur = null;
+    parts.forEach(function(sec){ if (t >= +sec.dataset.start) cur = sec; });
+    markActive(cur);
+  }, 1000);
+
+  // narrow screens: collapse / expand the floating content panel
+  var tg = document.getElementById("toggle");
+  tg.addEventListener("click", function(){
+    var c = document.body.classList.toggle("collapsed");
+    tg.textContent = c ? "展開重點" : "收合重點";
+  });
+
+  // YouTube IFrame API
+  window.onYouTubeIframeAPIReady = function(){
+    var vars = { rel:0, modestbranding:1, playsinline:1 };
+    if (location.protocol.indexOf("http") === 0) vars.origin = location.origin;
+    player = new YT.Player("yt", {
+      videoId: VID, playerVars: vars,
+      events: {
+        onReady: function(){ ready = true; window.__ytPlayer = player; },
+        onError: function(){ failed = true;
+          document.getElementById("nowPart").textContent = "內嵌播放器無法載入，點時間戳會改在 YouTube 新分頁開啟"; }
+      }
+    });
+  };
+  var s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  s.onerror = function(){ failed = true; };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
