@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Matt Pocock 實戰：用 mattpocock/skills 出貨 21,000 行的功能</title>
+<style>
+  :root{
+    --bg:#f7f6f3; --card:#ffffff; --ink:#1f2328; --muted:#5f6670; --line:#e4e2dc;
+    --accent:#c2410c; --accent-soft:#fff1e8;
+    --q:#1d4ed8; --q-soft:#eef3ff;
+    --ex:#047857; --ex-soft:#ecfdf5;
+    --warn:#a16207; --warn-soft:#fef9e7;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+  html,body{height:100%}
+  body{overflow:hidden;display:grid;grid-template-rows:min(50vh, 56.25vw) auto minmax(0,1fr)}
+  .stage{background:#000;width:100%;height:100%;min-height:0}
+  .stage > div,.stage iframe{width:100%;height:100%;display:block;border:0}
+  .bar{background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.06);
+    display:flex;align-items:center;gap:14px;padding:8px 16px;min-width:0;z-index:2}
+  .now{font-size:13px;color:var(--muted);white-space:nowrap;flex:0 0 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis}
+  .now b{color:var(--ink)}
+  nav.toc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;flex:1 1 auto;min-width:0;padding:2px 0}
+  nav.toc a{flex:0 0 auto;display:flex;gap:6px;align-items:baseline;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
+    color:var(--ink);text-decoration:none;font-size:13px;line-height:1.5;background:var(--bg);white-space:nowrap}
+  nav.toc a:hover{border-color:var(--accent)}
+  nav.toc a.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+  nav.toc .t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+  nav.toc a.active .t{color:var(--accent)}
+  main.scroller{overflow-y:auto;min-height:0;scroll-behavior:smooth}
+  .content{max-width:920px;margin:0 auto;padding:24px 24px 80px}
+  header.hero{margin-bottom:28px}
+  .kicker{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:700;text-transform:uppercase}
+  h1{font-size:28px;line-height:1.35;margin:6px 0 10px}
+  .meta{color:var(--muted);font-size:14px}
+  .meta a{color:inherit}
+  .chain{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:22px 0}
+  .chain h2{font-size:17px;margin:0 0 12px}
+  .flow{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+  .flow li{position:relative;padding:8px 0 8px 34px}
+  .flow li::before{content:attr(data-n);position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+  .flow li:not(:last-child)::after{content:"";position:absolute;left:10.5px;top:33px;bottom:-9px;width:1px;background:var(--line)}
+  .note{font-size:13.5px;color:var(--muted);background:var(--bg);border-radius:10px;padding:10px 14px;margin-top:12px}
+
+  section.part{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:18px 0;scroll-margin-top:12px}
+  section.part.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .ph .no{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px}
+  .ph h2{font-size:20px;margin:0;line-height:1.4;flex:1 1 300px}
+  .q{background:var(--q-soft);border-left:4px solid var(--q);border-radius:8px;padding:10px 14px;margin:14px 0}
+  .q .lbl{color:var(--q)}
+  .lbl{font-weight:700;font-size:13px;margin-right:6px}
+  h3{font-size:15.5px;margin:18px 0 6px;color:var(--ink)}
+  ul{margin:4px 0;padding-left:20px}
+  li{margin:4px 0}
+  .ex{background:var(--ex-soft);border-radius:8px;padding:8px 12px;margin:8px 0}
+  .ex .lbl{color:var(--ex)}
+  .quote{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:10px 0;font-weight:600}
+  .warn{background:var(--warn-soft);border-radius:8px;padding:8px 12px;margin:8px 0}
+  .warn .lbl{color:var(--warn)}
+  a.ts{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-variant-numeric:tabular-nums;font-weight:600;
+    color:var(--accent);background:var(--accent-soft);border:1px solid #fbd5bd;border-radius:999px;padding:0 8px;margin:0 2px;
+    text-decoration:none;line-height:20px;vertical-align:1px;white-space:nowrap;cursor:pointer}
+  a.ts::before{content:"▶";font-size:9px}
+  a.ts:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+  a.ext{font-size:12px;color:var(--muted);text-decoration:none;margin-left:2px}
+  footer.foot{margin-top:28px;font-size:13.5px;color:var(--muted)}
+  footer.foot li{margin:6px 0}
+  .gaps{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin:18px 0}
+  .gaps h2{font-size:18px;margin:0 0 8px}
+
+  @media (max-width:700px){
+    .content{padding:16px 14px 60px}
+    .now{display:none}
+    h1{font-size:22px}
+  }
+
+  /* ===== RWD ===== */
+  button.toggle{display:none}
+
+  /* wide: video fixed on the left half (TOC under it), content scrolls on the right half */
+  @media (min-width:1024px){
+    body{display:grid;grid-template-columns:50vw minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#121212}
+    .stage{grid-column:1;grid-row:1;height:auto;aspect-ratio:16/9}
+    .bar{grid-column:1;grid-row:2;flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px;
+      background:#121212;border:0;box-shadow:none;overflow:hidden}
+    .bar .now{max-width:none;color:#b8b8b8}
+    .bar .now b{color:#fff}
+    .bar nav.toc{flex-wrap:wrap;overflow-y:auto;align-content:flex-start}
+    .bar nav.toc a{background:#1f1f1f;border-color:#333;color:#e6e6e6}
+    .bar nav.toc a .t{color:#9a9a9a}
+    .bar nav.toc a.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .bar nav.toc a.active .t{color:#ffe3d3}
+    main.scroller{grid-column:2;grid-row:1 / 3;background:var(--bg)}
+    .content{max-width:860px;padding:28px 32px 80px}
+  }
+
+  /* narrow: video fills the whole page, content floats semi-transparent on the right */
+  @media (max-width:1023.98px){
+    body{display:block}
+    .stage{position:fixed;inset:0;z-index:1}
+    .bar{display:none}
+    main.scroller{position:fixed;z-index:5;top:12px;right:12px;bottom:12px;width:min(460px,60vw);
+      overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+      background:rgba(247,246,243,.78);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);
+      border:1px solid rgba(255,255,255,.35);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);
+      transition:transform .25s ease,opacity .25s ease}
+    .content{padding:48px 14px 40px}
+    h1{font-size:22px}
+    .chain,section.part,.gaps{background:rgba(255,255,255,.75);padding:16px}
+    .ph h2{font-size:17px;flex-basis:200px}
+    body.collapsed main.scroller{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+    button.toggle{display:block;position:fixed;z-index:6;top:20px;right:24px;
+      font:600 13px/1 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;color:#fff;background:rgba(194,65,12,.92);
+      border:0;border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  }
+  @media (max-width:560px){
+    main.scroller{width:72vw;right:8px;top:8px;bottom:8px}
+    button.toggle{top:14px;right:16px}
+  }
+</style>
+</head>
+<body>
+<div class="stage"><div id="yt"></div></div>
+<div class="bar">
+  <div class="now">目前播放：<b id="nowPart">—</b></div>
+  <nav class="toc" id="toc"></nav>
+</div>
+<button class="toggle" id="toggle" type="button">收合重點</button>
+<main class="scroller"><div class="content">
+
+
+<header class="hero">
+  <div class="kicker">影片重點整理 · YouTube</div>
+  <h1>Matt Pocock：從 grilling 到 retro，完整走一次 21,000 行功能的開發流程</h1>
+  <div class="meta">講者：Matt Pocock（mattpocock/skills 作者）<br>
+    2026-11-18 · 1:09:30 · <a href="https://www.youtube.com/watch?v=jVBlkOF8sHk" target="_blank" rel="noopener">在 YouTube 開啟</a></div>
+</header>
+
+<div class="chain">
+  <h2>全場主軸：一條因果鏈</h2>
+  <ol class="flow">
+    <li data-n="1"><b>先選 skill</b>：依預估 diff 大小決定，小的直接 one-shot，大的用 grill-with-docs，更大再升級成 Wayfinder <a class="ts" data-t="186"></a></li>
+    <li data-n="2"><b>Grilling 對齊領域語言</b>：用 glossary、ADR、scenario testing 找出正確的詞，詞定下來，資料模型就定下來了 <a class="ts" data-t="1187"></a></li>
+    <li data-n="3"><b>Prototype 多個變體</b>：「感覺」類的決定靠實際操作來判斷，把 agent 的 decision space 縮到最小 <a class="ts" data-t="773"></a> <a class="ts" data-t="2201"></a></li>
+    <li data-n="4"><b>to-spec + to-tickets → compact → implement-spec</b>：spec 是目的地、ticket 是每個 session 的範圍，AFK 平行實作 <a class="ts" data-t="2642"></a> <a class="ts" data-t="2845"></a></li>
+    <li data-n="5"><b>拆成 stacked diffs 再 review</b>：一串 two-way door 加最後一個 one-way door；review 的重點是改進「產出 code 的系統」 <a class="ts" data-t="2942"></a> <a class="ts" data-t="3166"></a></li>
+    <li data-n="6"><b>Retro</b>：讀過全部 session 與 review comments，轉成逐步收緊（ratchet）的 lint rule、issue 和 skill 改進 <a class="ts" data-t="3559"></a> <a class="ts" data-t="3618"></a></li>
+    <li data-n="7"><b>人的價值在兩端</b>：前段的對齊（grilling、prototype）與後段的標準把關（review、retro） <a class="ts" data-t="4111"></a></li>
+  </ol>
+  <div class="note">貫穿全片的觀點是：<b>給 agent 越少的決定空間，它越不會做出壞決定</b>。所有前期的語言、prototype、spec 都是為了讓實作階段「上軌道」。<br>
+  點 <span style="color:var(--accent);font-weight:600">▶ 時間</span> 會讓影片跳到那個時間點播放；點旁邊的 ↗ 會在 YouTube 新分頁開啟同一個時間點。</div>
+</div>
+
+<section class="part" id="p0" data-start="0">
+  <div class="ph"><span class="no">Part 0</span><h2>開場：這支影片要示範什麼</h2><a class="ts" data-t="0"></a></div>
+  <ul>
+    <li>觀眾一直要求看他的開發流程；他的 skills repo 已是世界上最多 star 的 skills repo，覺得欠大家一次真實的完整示範，而不只是教學 <a class="ts" data-t="6"></a></li>
+    <li>重點放在兩個 skill：一是 <b>grill-with-docs</b>。他認為 grilling 比多數人想的更像一門藝術，這次特別著重 DDD 式的 domain modeling：找出應用程式的語言，就等於想清楚要做什麼 <a class="ts" data-t="26"></a> <a class="ts" data-t="28"></a> <a class="ts" data-t="43"></a></li>
+    <li>二是 <b>retro</b> skill：回顧這次大約 30 個 session，提出改進建議；並示範對一個大 PR 做真正的人工 review，以及 review 如何回饋到整個系統 <a class="ts" data-t="57"></a> <a class="ts" data-t="61"></a></li>
+    <li>（影片標題寫 21,000 行，開場口頭說約 25,000 行；後面實際 PR 顯示約 21,000 行） <a class="ts" data-t="67"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p1" data-start="93">
+  <div class="ph"><span class="no">Part 1</span><h2>要做的功能：縮圖編輯器裡直接畫圖</h2><a class="ts" data-t="93"></a></div>
+  <ul>
+    <li>他的 course video manager（下稱 CVM）是他做所有課程與影片的地方：影片剪輯、縮圖編輯、AI 寫作、排程、產生 shorts <a class="ts" data-t="90"></a></li>
+    <li>現有縮圖流程：先拍下自己的臉，再到 diagram 編輯器截圖、貼進縮圖，去背由 API 自動完成，然後排位置 <a class="ts" data-t="104"></a> <a class="ts" data-t="138"></a></li>
+    <li>痛點：要切換到 diagram 畫面、位置沒對好就得回去重截，太手動、彈性不夠 <a class="ts" data-t="144"></a></li>
+    <li>他想要的是：直接在縮圖這個畫面上畫圖，讓 diagram 和自己的臉整合在一起。他完全不知道要怎麼做，只知道想要 <a class="ts" data-t="164"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p2" data-start="188">
+  <div class="ph"><span class="no">Part 2</span><h2>選擇 skill 與環境設定</h2><a class="ts" data-t="188"></a></div>
+  <h3>選 skill 的決策樹 <a class="ts" data-t="186"></a></h3>
+  <ul>
+    <li>要產出的東西本質上是一個 diff（舊 codebase 與新 codebase 的差異）。diff 很小就直接 one-shot，不用先 grilling <a class="ts" data-t="208"></a></li>
+    <li>這次預期很大，所以用 grill-with-docs；如果比預期更大，可以退到 <b>Wayfinder</b>，把 grilling 分散到多個 session、慢慢發展出大的概念 <a class="ts" data-t="222"></a></li>
+    <li>他偏好先從 grill-with-docs 開始：如果最後發現沒那麼大，就省掉跑 Wayfinder 的額外負擔 <a class="ts" data-t="242"></a></li>
+  </ul>
+  <h3>他的環境 <a class="ts" data-t="248"></a></h3>
+  <ul>
+    <li>在他的個人 wiki（home repo）裡跑。home repo 不開源，但影片中大多數 skill 都公開在 aihero.dev/skills <a class="ts" data-t="248"></a></li>
+    <li>agent 用 Claude Code，模型 Opus 5.5、effort 設 medium；除了公開的 skills，home repo 裡還有自訂 skills <a class="ts" data-t="261"></a> <a class="ts" data-t="263"></a></li>
+    <li>用 Wispr Flow 語音口述需求 <a class="ts" data-t="283"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p3" data-start="282">
+  <div class="ph"><span class="no">Part 3</span><h2>開始 grilling：先講 why，不講 what</h2><a class="ts" data-t="282"></a></div>
+  <ul>
+    <li>他口述的需求：喜歡現在縮圖編輯器會強迫他把臉放上去，但附加 diagram 的程序太麻煩；diagram 大多用 tldraw 做，希望能在縮圖的情境裡直接編輯，臉在旁邊。UI 怎麼做完全沒概念 <a class="ts" data-t="294"></a></li>
+    <li>提示技巧：他大量說明 <b>why</b>（要解決的問題），而不是直接給 what。給 why，agent 會更有自主性去提出解法或討論；給 what，它通常不會想出有創意的答案 <a class="ts" data-t="335"></a> <a class="ts" data-t="361"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">第一輪問題（Q1–Q7）</span>agent 問：附加 diagram 最痛的是哪一步（他答三個都痛）、縮圖裡的 diagram 要不要跟影片用的 diagram 同步、能否從零畫新圖（是，也想能搜尋既有 diagram 或從其他 tldraw 板複製）、要不要分開「畫圖」與「排版」兩種模式（他希望先拍臉、把臉放上畫布、再圍繞臉畫圖，可重拍）、臉能不能動（可以水平移動）、只限 diagram 嗎（是，「我們不要做第二個 Figma」）、是否在縮圖框內鎖定鏡頭直接編輯（他擔心空間太擠，想先做幾個 prototype） <a class="ts" data-t="369"></a> <a class="ts" data-t="500"></a> <a class="ts" data-t="536"></a> <a class="ts" data-t="556"></a> <a class="ts" data-t="569"></a></div>
+  <ul>
+    <li>回答的同時，agent 開了背景 agent 去找佐證資料，並據此改寫了兩個問題 <a class="ts" data-t="543"></a></li>
+    <li>觀察：此時用來描述功能的語言還很鬆散，他得用很多冗長的說法和捷徑；隨著 grilling 進行，概念會越來越清楚，直到有一組好的詞，<b>到那時功能其實就已經「做出來」了</b> <a class="ts" data-t="465"></a> <a class="ts" data-t="485"></a></li>
+  </ul>
+  <div class="q"><span class="lbl">常見疑問</span>這跟 plan mode 之類的做法比有什麼好處？ <a class="ts" data-t="582"></a></div>
+  <ul>
+    <li>這個做法是在動手前先對齊要做的東西，輸出更可預測，他對成品的理解也更深 <a class="ts" data-t="592"></a></li>
+    <li>這是早期唯一能（也許和隊友一起）對齊「是什麼、用什麼詞」的時機；之後一路到最後的人工 review 都相當「上軌道」 <a class="ts" data-t="617"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p4" data-start="623">
+  <div class="ph"><span class="no">Part 4</span><h2>Glossary 與領域語言</h2><a class="ts" data-t="623"></a></div>
+  <ul>
+    <li>CVM repo 裡的 <code>glossary.md</code> 是他的驕傲，約 560 行，定義了這個 repo 的所有主要概念 <a class="ts" data-t="629"></a> <a class="ts" data-t="644"></a></li>
+    <li>例如 diagram 一節：diagram 是一組 <b>diagram snapshots</b>（拍某段 clip 時 diagram 的複本）；<b>active diagram</b> 是作者正在畫的那個；<b>restore to head</b> 是把舊 snapshot 載回成 active diagram；<b>preserved snapshots</b> 是即使沒有 clip 用到也保留在 timeline 裡的 snapshot <a class="ts" data-t="662"></a> <a class="ts" data-t="682"></a> <a class="ts" data-t="686"></a></li>
+    <li>grilling 在做的事，就是找出新功能在這片既有概念版圖中的位置 <a class="ts" data-t="700"></a></li>
+    <li>他回答 agent：縮圖裡放的其實不是一個 diagram，比較像單一 snapshot。這句話對外人像行話，但因為 glossary 在 context 裡，模型能理解很豐富的意思 <a class="ts" data-t="726"></a> <a class="ts" data-t="740"></a></li>
+  </ul>
+  <h3>Prototype 用來回答「感覺」問題 <a class="ts" data-t="773"></a></h3>
+  <ul>
+    <li>Q11 是在問「感覺」：看起來、用起來怎樣。不實際試，他不會知道取捨，所以用 prototype skill 一次做出多個選項 <a class="ts" data-t="773"></a> <a class="ts" data-t="784"></a></li>
+    <li>多個 prototype 的好處：如果它做出你<b>不喜歡</b>的東西，往往比你喜歡的更能告訴 agent 你真正要什麼 <a class="ts" data-t="801"></a></li>
+    <li>glossary 原本沒有縮圖相關詞條，agent 提議加入 thumbnail、cutout（去背後的臉），以及第三個詞 thumbnail diagram <a class="ts" data-t="820"></a></li>
+  </ul>
+  <div class="q"><span class="lbl">常見疑問</span>grilling 跑到 500 個問題怎麼辦？怎麼知道何時停？ <a class="ts" data-t="853"></a></div>
+  <div class="quote">「應該是你在主導這段對話。不是 agent 在拷問你，你是在跟它對話，隨時可以說：夠了，我們去寫 code 吧。」 <a class="ts" data-t="858"></a></div>
+  <ul>
+    <li>agent 一邊更新 glossary，一邊派 sub-agent 去做縮圖 diagram 的 prototype，grilling 可以繼續進行 <a class="ts" data-t="878"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p5" data-start="919">
+  <div class="ph"><span class="no">Part 5</span><h2>ADR 與資料模型決策</h2><a class="ts" data-t="919"></a></div>
+  <ul>
+    <li>agent 提議新詞 thumbnail drawing（屬於某個縮圖的圖），並建議避免 thumbnail diagram <a class="ts" data-t="902"></a></li>
+    <li>他越熟 glossary，越能做出聰明的貢獻：他想到 preserved snapshot 的定義，反問縮圖是否可以就是一個 preserved snapshot <a class="ts" data-t="913"></a></li>
+    <li>技巧：卡在關鍵點時，叫 agent「先專注這個問題，一次只問我一題，直到我說停」，避免 grilling 太發散 <a class="ts" data-t="956"></a></li>
+    <li>agent 主動去讀了 ADR 003（diagrams 是一級實體、每個 clip 有自己的 snapshot）。glossary 和 code 描述系統「現在是什麼」，ADR 說明「為什麼這樣決定」 <a class="ts" data-t="980"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">比喻：Chesterton's fence</span>路上有一道柵欄，現代改革者說「看不出用途，拆掉吧」；聰明的改革者會說「你看不出用途，我就絕不讓你拆。去想清楚，回來告訴我它的用途，我才可能讓你拆」。不知道柵欄為什麼立起來之前別拆它，ADR 就是用來記錄每道柵欄的理由。面對成熟、老舊的程式區塊，沒寫下來就只能猜 <a class="ts" data-t="1005"></a> <a class="ts" data-t="1035"></a></div>
+  <h3>要不要「混流」：接進既有 diagram 模型，還是另立模型 <a class="ts" data-t="1080"></a></h3>
+  <ul>
+    <li>agent 提議每個縮圖有自己的 diagram，避免動到教學用 diagram 的 head <a class="ts" data-t="1080"></a></li>
+    <li>他很掙扎：既有 diagram／snapshot 程式成熟、量大；另立模型則可能日後後悔沒連起來，但想不到具體需要連結的情境 <a class="ts" data-t="1113"></a></li>
+    <li>「如果我有同事，這就是我會去找他們說『救命，我不確定怎麼辦』的時刻」，這是影響很大的決定 <a class="ts" data-t="1142"></a></li>
+    <li>agent 建議分開：兩邊在資料庫存的 scene 格式相同，雙向複製都很簡單；真正可能需要的連結是「這張圖從哪來」，用一個可為 null 的 started-from-snapshot 參照就能記錄 <a class="ts" data-t="1155"></a> <a class="ts" data-t="1173"></a></li>
+  </ul>
+  <div class="quote">「我們這麼執著於語言，是因為語言會形成資料模型，其他一切都建在上面。有了名字，就有資料表的名字、知道它們怎麼互相參照，就能建表、建模組。」 <a class="ts" data-t="1187"></a></div>
+  <ul>
+    <li>他的原則：怎麼建模不重要，只要<b>不失真（not lossy）</b>、保留所有連結 <a class="ts" data-t="1221"></a></li>
+    <li>grilling 最好的狀態像是跟一位很懂 codebase、受人尊敬的同事做 rubber ducking，把想法講出來，在寫 code 前就得到更具體的解法 <a class="ts" data-t="1230"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">agent 越界</span>agent 自己寫了 thumbnail drawing 詞條，還沒問就建了新 ADR，他不喜歡：drawing 和 diagram 兩個詞衝突太大，而且要不要建 ADR 他希望在 grilling 中由他決定。agent 改回 thumbnail diagram，並解釋建 ADR 的理由：決定不明顯、沒有 context 會讓人意外、有真實的取捨 <a class="ts" data-t="1248"></a> <a class="ts" data-t="1275"></a> <a class="ts" data-t="1316"></a></div>
+  <ul>
+    <li>他願意花時間在這上面，是為了讓之後的 session 都懂每個決定的背景；在這裡偷懶，下次 grilling 的品質就會變差 <a class="ts" data-t="1328"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p6" data-start="1357">
+  <div class="ph"><span class="no">Part 6</span><h2>用 scenario testing 決定命名</h2><a class="ts" data-t="1357"></a></div>
+  <ul>
+    <li>scenario testing：列出候選詞和一組描述系統的句子，檢查每個詞放進句子裡好不好講，用來測試領域語言 <a class="ts" data-t="1355"></a></li>
+    <li>候選：thumbnail diagram snapshot、thumbnail diagram、thumbnail scene <a class="ts" data-t="1388"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">情境例子</span>「我從 clip 14 用的 agent loop snapshot 開始做縮圖，再簡化它」三個都行；「在 playground 打開 agent loop，縮圖會在它的 timeline 裡嗎？」叫 snapshot 會讓人以為在裡面；「我在 diagram snapshot 裡拖了一個箭頭」不對，因為 snapshot 不能改 <a class="ts" data-t="1394"></a> <a class="ts" data-t="1426"></a></div>
+  <ul>
+    <li>thumbnail scene 在表格裡幾乎都打勾，唯一不符的是「Matt 平常會不會這樣說」。scene 比較像寫 code 的詞彙，而且 glossary 裡已經有 scene 這個概念 <a class="ts" data-t="1460"></a> <a class="ts" data-t="1475"></a></li>
+    <li>thumbnail diagram snapshot 太長；thumbnail diagram 是他自然會說的。結論：用 <b>thumbnail diagram</b>，並用 ADR 說明它「叫 diagram 但不是 diagram」 <a class="ts" data-t="1514"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p7" data-start="1536">
+  <div class="ph"><span class="no">Part 7</span><h2>擴大 grilling，處理剩下的問題</h2><a class="ts" data-t="1536"></a></div>
+  <ul>
+    <li>抓到核心後，他叫 agent 把範圍拉開，一次問多題 <a class="ts" data-t="1532"></a></li>
+    <li>很多人覺得這套儀式很怪，為什麼花這麼多時間在用詞上？答案就是剛剛發生的事：從幾乎什麼都沒有，到一個完整的概念與資料模型 <a class="ts" data-t="1538"></a> <a class="ts" data-t="1559"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">這一輪的決定（Q13–Q29）</span>從 diagram head 開始時存成未保留的 snapshot（是）；永遠從空白畫布開始、再搜尋既有 diagram 放進來；每個縮圖一個 thumbnail diagram；縮圖裡不放使用者圖片；不整合已半棄用的 pitch 概念；既有縮圖保持原樣；縮圖編輯器要跟 diagram playground 功能對等（儲存、插入 components），抽出共用的 diagram editor 元件當單一事實來源；貼上也算來源，但不追蹤貼上的出處（太複雜、用不到）；diagram component 庫兩邊共用 <a class="ts" data-t="1584"></a> <a class="ts" data-t="1611"></a> <a class="ts" data-t="1618"></a> <a class="ts" data-t="1637"></a> <a class="ts" data-t="1646"></a> <a class="ts" data-t="1757"></a> <a class="ts" data-t="1770"></a> <a class="ts" data-t="1859"></a></div>
+  <ul>
+    <li>領域語言的小瑕疵：glossary 裡的 component 會跟 React component 撞名，應該加前綴改成 <b>diagram component</b> <a class="ts" data-t="1673"></a> <a class="ts" data-t="1702"></a></li>
+    <li>反對 agent 改搜尋方式：兩個略有差異的 diagram 編輯器會讓使用者（也就是他自己）一直被小地方割傷 <a class="ts" data-t="1749"></a></li>
+    <li>刪除會連帶刪掉縮圖，會打破「不失真」原則，所以縮圖改成封存（soft delete）。他解釋 soft delete：標記 archived 而不真的刪除，資料可以找回；他的資料很珍貴，幾乎都用 soft delete、不清理。若是多使用者系統，他會例如每 30 天清掉被軟刪除的資料 <a class="ts" data-t="1802"></a> <a class="ts" data-t="1803"></a> <a class="ts" data-t="1846"></a></li>
+    <li>agent 說「搜尋 diagram 的功能不存在」，他指出其實已有，agent 漏看了 code <a class="ts" data-t="1866"></a></li>
+    <li>agent 想把「全面 soft delete」擴大成另一件工作，他說別擴大範圍，大部分地方應該已經有了 <a class="ts" data-t="1897"></a></li>
+    <li>Q29 很聰明：playground 能搜尋舊的 thumbnail diagram，縮圖編輯器也能搜尋 diagram 與 snapshot，兩邊互通 <a class="ts" data-t="1958"></a></li>
+  </ul>
+  <div class="quote">「grilling 不只是為了手上的功能，也是為了跟 codebase 保持連結。它是一個思考 code 的儀式。」 <a class="ts" data-t="1919"></a></div>
+</section>
+
+<section class="part" id="p8" data-start="1993">
+  <div class="ph"><span class="no">Part 8</span><h2>檢視 prototype 變體</h2><a class="ts" data-t="1993"></a></div>
+  <ul>
+    <li>變體 A：臉可以左右移動，左上角有合成後的預覽，跟他想像的很接近 <a class="ts" data-t="1994"></a> <a class="ts" data-t="2018"></a></li>
+    <li>變體 B（臉放在畫布裡）：比預期差，臉太大，左邊的欄很討厭 <a class="ts" data-t="2021"></a></li>
+    <li>變體 C（分割畫面）：很爛，要看左邊、再看右邊更新，手指對位看不到 <a class="ts" data-t="2040"></a></li>
+    <li>A 有個驚喜功能：游標進入畫框時臉會變成「ghost」，手會消失，讓他可以看到被擋住的部分 <a class="ts" data-t="2061"></a></li>
+    <li>tldraw 顯示「get license for production」，但他其實有授權，表示哪裡出錯了 <a class="ts" data-t="2074"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p9" data-start="2241">
+  <div class="ph"><span class="no">Part 9</span><h2>迭代 prototype 與白條 bug</h2><a class="ts" data-t="2241"></a></div>
+  <ul>
+    <li>他口述回饋：很愛 A 和 ghost face；左右移動太敏感；合成圖邊緣有一條白線；預覽要放在編輯器下方；還缺 grilling 裡談到的插入 components 等功能、要跟 playground 對等。放棄另外兩個變體，只迭代 A <a class="ts" data-t="2093"></a> <a class="ts" data-t="2100"></a> <a class="ts" data-t="2129"></a></li>
+    <li>Q32：移臉、重拍和畫圖要共用同一條 undo 歷史？他稱讚是天才。現有編輯器沒有 undo，但 tldraw 的資料模型內建了，等於免費得到 <a class="ts" data-t="2154"></a> <a class="ts" data-t="2168"></a></li>
+  </ul>
+  <div class="quote">「prototype 階段非常重要。這段 human in the loop 的時間會大幅縮小 agent 的決策空間：外觀一定要長這樣、資料模型我們很確定，AFK 執行時 agent 只要把兩者接起來。」 <a class="ts" data-t="2201"></a></div>
+  <ul>
+    <li>這是他給自己用的 personal software，看到成形時很興奮 <a class="ts" data-t="2229"></a></li>
+    <li>第二版放進真正的縮圖頁：底部有 YouTube 預覽、臉可以縮放（以前沒有）、有 command palette 能插入 components、能搜尋並插入既有 diagram <a class="ts" data-t="2257"></a></li>
+    <li>後續問題他一路回「同意」。當你開始只會說 yes, yes, yes，就表示對齊了，agent 在用你在乎的方式替你做決定 <a class="ts" data-t="2298"></a> <a class="ts" data-t="2325"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：agent 自己驗證白條 bug</span>白條本來可能進到 production，但被抓到了。agent 先在自己的瀏覽器重現，再讀出匯出圖和每個預覽右邊緣的像素顏色，找白色的來源。他說這一代 agent 很擅長確實驗證自己的工作，不確定是不是他 home repo 裡的 steering 檔案要求的 <a class="ts" data-t="2348"></a> <a class="ts" data-t="2361"></a> <a class="ts" data-t="2376"></a></div>
+  <div class="warn"><span class="lbl">他的保留</span>agent 沿用了已經 260k tokens 的舊 sub-agent，已深入 dumb zone；他比較希望開一個 context 乾淨、只處理這個問題的新 sub-agent <a class="ts" data-t="2386"></a> <a class="ts" data-t="2409"></a></div>
+</section>
+
+<section class="part" id="p10" data-start="2415">
+  <div class="ph"><span class="no">Part 10</span><h2>Smart zone 與 dumb zone</h2><a class="ts" data-t="2415"></a></div>
+  <ul>
+    <li>這個說法不是他原創，來自 Dex Horthy：agent 到約 150k tokens 開始變笨，而且越來越笨 <a class="ts" data-t="2422"></a> <a class="ts" data-t="2425"></a></li>
+    <li>原因：模型要追蹤每對 token 之間的關係，token 增加時關係數以平方成長，要在雜訊中聽到訊號需要大量記憶體與運算 <a class="ts" data-t="2462"></a></li>
+    <li>讓模型更擅長這件事本質上是工程問題，相信有人在解 <a class="ts" data-t="2474"></a></li>
+    <li>以前的模型常要在 120k、甚至 80k（例如 Sonnet 3.5）就清 context，否則事實錯誤一大堆 <a class="ts" data-t="2494"></a></li>
+    <li>現在比較像<b>成本與最佳化</b>問題：重點不在幻覺風險，而是 token 少時 agent 做得更好，在 smart zone 工作結果更好 <a class="ts" data-t="2505"></a></li>
+    <li>而且在 750k tokens 運作非常貴：cache 過期後，前面的 token 全部會重新計費 <a class="ts" data-t="2531"></a></li>
+  </ul>
+  <ul>
+    <li>結果：白條其實不是 bug，是 Windows 125% 縮放下 Chrome 把 120px 寬的圖縮小，最後一欄像素只畫了一部分 <a class="ts" data-t="2555"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p11" data-start="2548">
+  <div class="ph"><span class="no">Part 11</span><h2>寫 spec 與 tickets</h2><a class="ts" data-t="2548"></a></div>
+  <ul>
+    <li>Q40：編輯圖要自動儲存縮圖（同意）。agent 問要不要寫成文件，他在輸入框開頭打 to-spec <a class="ts" data-t="2567"></a> <a class="ts" data-t="2580"></a></li>
+    <li>小抱怨：to-spec 是使用者觸發的 skill，在 Claude Code 裡必須放在輸入的開頭，不能散在文字中間，他一直希望能改 <a class="ts" data-t="2584"></a></li>
+    <li>to-spec 會問要在哪裡測試。他已有幾個穩固的 reducer（前端集中管理大量 state 的地方），很適合 agent，因為它可以直接擴充既有的 <a class="ts" data-t="2612"></a></li>
+    <li>接著同一批跑 to-tickets <a class="ts" data-t="2628"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">spec 與 tickets 的分工</span>spec 是<b>目的地文件</b>：工作會跨多個 session，spec 說明所有 session 結束時要到哪裡。tickets 是<b>每個 session 的範圍</b>：每個 sub-agent 拿一張 ticket。第一張是 pre-factor（先把共用 diagram editor 抽成元件），每張 ticket 都標明被哪張 block。共 9 張，他沒細看就同意 <a class="ts" data-t="2642"></a> <a class="ts" data-t="2654"></a> <a class="ts" data-t="2668"></a> <a class="ts" data-t="2676"></a></div>
+  <div class="quote">「到實作時，我要給 agent 零決策空間。一旦你讓 agent 做決定，它就可能做錯；給它越多決定，它越可能選到壞的那個。」 <a class="ts" data-t="2728"></a> <a class="ts" data-t="2741"></a></div>
+  <ul>
+    <li>產出的 spec 是 GitHub issue：約 47 個 user stories、實作決策、out of scope 清單，並參照本機分支上的 prototype；tickets 是它的 sub-issues，可以平行處理 <a class="ts" data-t="2761"></a> <a class="ts" data-t="2768"></a> <a class="ts" data-t="2777"></a> <a class="ts" data-t="2783"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p12" data-start="2788">
+  <div class="ph"><span class="no">Part 12</span><h2>Compact 後 AFK 實作</h2><a class="ts" data-t="2788"></a></div>
+  <ul>
+    <li>先 compact 整段 grilling 對話，再對 spec 執行 implement-spec <a class="ts" data-t="2688"></a> <a class="ts" data-t="2696"></a></li>
+    <li>他最近越來越常用 compact，可靠多了。但 <b>auto compact 還是不太可靠</b>，時機不對時會把重要的東西擠掉 <a class="ts" data-t="2804"></a></li>
+    <li>這種「對話已經轉成文件」的情境下 compact 非常安全，幾乎免費：花一分鐘就回到接近初始的 context <a class="ts" data-t="2822"></a></li>
+    <li>implement-spec 大約從 v1.3 開始有：拿 spec 和 tickets 在本機實作，這種規模約 45 分鐘到一小時，最後產出一個可以 merge 的 PR <a class="ts" data-t="2835"></a> <a class="ts" data-t="2845"></a></li>
+    <li>這時他會離開讓它 AFK 跑；它盡量平行，先開始三張可動工的 ticket，並把豐富的 context 傳給 sub-agent <a class="ts" data-t="2862"></a></li>
+    <li>回來時有一個新增約 21,000 行的大 PR；implement-spec 會用 agent review 並對照既有 coding standards，找到一個硬性違規和幾處 scope creep，正在修 <a class="ts" data-t="2895"></a> <a class="ts" data-t="2913"></a> <a class="ts" data-t="2915"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p13" data-start="2923">
+  <div class="ph"><span class="no">Part 13</span><h2>把大 PR 拆成 stacked diffs</h2><a class="ts" data-t="2923"></a></div>
+  <ul>
+    <li>他平常不這樣做，但為了在鏡頭前 review，請 agent 等 review 修完後，把 PR 拆成 stacked diffs，每個都能單獨 review <a class="ts" data-t="2942"></a></li>
+    <li>要求：前面是一串 two-way door，最後才是一個 one-way door（定義在他的 PR skill 裡） <a class="ts" data-t="2952"></a> <a class="ts" data-t="2954"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">比喻：雙向門與單向門</span>two-way door 的 PR 可以 merge、也可以隨時 revert，走過去還能走回來；one-way door 的 PR 一旦 merge 就很難回頭，例如會改動資料、呼叫外部服務、開出難以收回的安全缺口 <a class="ts" data-t="2970"></a></div>
+  <ul>
+    <li>agent 很擅長拆 PR，但最後一個明顯最大；他要求估算每個 PR 的行數，並問能否用 feature flag 先上線、之後再開 <a class="ts" data-t="3000"></a> <a class="ts" data-t="3005"></a></li>
+    <li>他在「cosplay」production 系統：這是個人軟體，平常直接 merge 就好；但若有數十萬使用者，就要讓 production 盡量貼近變更，最後開 flag 時才會順 <a class="ts" data-t="3010"></a> <a class="ts" data-t="3037"></a></li>
+    <li>agent 把最大的 PR 再拆成四個，新舊實作並存一段時間，最後一個 PR merge 時打開 flag <a class="ts" data-t="3061"></a> <a class="ts" data-t="3065"></a></li>
+    <li>他提醒 agent 把工作交給 sub-agent，因為主 session 的 context 已經吃緊 <a class="ts" data-t="3077"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p14" data-start="3090">
+  <div class="ph"><span class="no">Part 14</span><h2>人工 review 整串 PR</h2><a class="ts" data-t="3090"></a></div>
+  <ul>
+    <li>第 1/7 個 PR 只有 glossary 詞條、diagram component 和 ADR 060，直接開 auto merge，CI 過了就進去 <a class="ts" data-t="3087"></a> <a class="ts" data-t="3090"></a> <a class="ts" data-t="3100"></a></li>
+    <li>第 2 個：從 playground 抽出共用 diagram editor <a class="ts" data-t="3114"></a></li>
+  </ul>
+  <h3>人工 review 的目的 <a class="ts" data-t="3132"></a></h3>
+  <ul>
+    <li>因為觀眾在看，他這次逐行 review；但他<b>不認為你需要逐行 review</b> <a class="ts" data-t="3132"></a></li>
+    <li>如果要上 production，他會 clone 下來或開 playground 實際走一遍；這裡他是唯一使用者，所以全部 merge 後再一起驗 <a class="ts" data-t="3148"></a></li>
+    <li>看 code 不只為了 code 本身，更是為了<b>產生這段 code 的系統</b>：看到不喜歡的模式，就建 lint rule 之類的機制讓它不再發生 <a class="ts" data-t="3166"></a> <a class="ts" data-t="3177"></a></li>
+    <li>「不喜歡」要有假說：這個模式會以負面方式影響 agent 運作的環境 <a class="ts" data-t="3184"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">他留下的 review comments</span>大段註解：給 agent 更多需要維護的表面，又沒有比 code 多說什麼，要加進 coding standards，甚至考慮在某些目錄禁用註解；TypeScript 的 <code>as</code>：可以用來欺騙型別系統，除 shared utilities 外全面禁用、改用 helper；用 Pick 加 intersection：改用 interface extends，找一條能逐步收緊（ratchet）的 lint rule；呼叫 fetch 卻忽略結果（甚至在 PR 沒碰的 code 裡）：需要可重用的函式；useSearchParams 搭配 magic strings：改名不會有型別錯誤，要型別安全的設計，並新增禁用 useSearchParams 的 lint rule 再逐步收緊 <a class="ts" data-t="3200"></a> <a class="ts" data-t="3211"></a> <a class="ts" data-t="3234"></a> <a class="ts" data-t="3243"></a> <a class="ts" data-t="3298"></a> <a class="ts" data-t="3302"></a> <a class="ts" data-t="3322"></a> <a class="ts" data-t="3335"></a> <a class="ts" data-t="3338"></a></div>
+  <ul>
+    <li>「lint rule + ratchet」的意思：找一條確定性規則，不是第一天就全面強制，而是隨時間逐步收緊 <a class="ts" data-t="3302"></a></li>
+    <li>他說自己 review 很嚴，是在逼 agent 設計出<b>移除所有細節與決策</b>的 API；目標是「把這些問題 lint 到不存在」 <a class="ts" data-t="3331"></a> <a class="ts" data-t="3371"></a></li>
+    <li>約 500 行的 PR 除了註解之外很乾淨，把一堆 magic 條件判斷換成單一的 is-diagram-search 事實來源 <a class="ts" data-t="3375"></a> <a class="ts" data-t="3387"></a></li>
+    <li>這些 review 意見都不算 blocking。唯一他認為必須 review 的是約 2,500 行附近那個 <b>additive migration</b>（在 schema.ts 把 thumbnail diagram 加進 thumbnails），看完覺得很穩 <a class="ts" data-t="3404"></a> <a class="ts" data-t="3418"></a> <a class="ts" data-t="3426"></a> <a class="ts" data-t="3430"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">他對註解的不滿</span>註解也讓 agent 寫下太針對當下 session 的文字，本質上是寫給未來自己的備忘，卻會永遠留在 code 裡，完全沒用 <a class="ts" data-t="3453"></a></div>
+</section>
+
+<section class="part" id="p15" data-start="3470">
+  <div class="ph"><span class="no">Part 15</span><h2>Merge PR 並跑 retro</h2><a class="ts" data-t="3470"></a></div>
+  <ul>
+    <li>compact 後請 agent 依序 merge 所有 PR、先忽略 review comments，並在背景 sub-agent 跑，讓主 session 繼續對話 <a class="ts" data-t="3472"></a> <a class="ts" data-t="3483"></a></li>
+    <li>接著用 retro skill：讀過這次所有 agent session，再用 GitHub CLI 拉回他的 review comments。即使 compact 過，session 都存在本機磁碟上 <a class="ts" data-t="3528"></a> <a class="ts" data-t="3530"></a></li>
+    <li>他通常在大工作後跑 retro，也會定期跑；如果有自動化的 software factory，建議把 session 存到雲端讓 retro 讀 <a class="ts" data-t="3541"></a></li>
+    <li>retro 派 agent 讀過約 30 份 session 紀錄和 12 則 review comments，回傳排序過的改進清單。實作時他完全沒看 sub-agent 的 trace，這是花 token 回頭檢視的機會 <a class="ts" data-t="3556"></a> <a class="ts" data-t="3558"></a> <a class="ts" data-t="3559"></a></li>
+  </ul>
+  <h3>Retro 的發現 <a class="ts" data-t="3585"></a></h3>
+  <ul>
+    <li>12 則 review comments 只有<b>一個根因</b>：CVM 的書面標準沒涵蓋這些點，既有 code 和文件甚至示範了他反對的寫法，main 裡已有數千個實例。他說自己在試著讓一艘油輪掉頭 <a class="ts" data-t="3585"></a> <a class="ts" data-t="3598"></a> <a class="ts" data-t="3602"></a></li>
+    <li>建議一：把 review comments 變成逐步收緊的檢查。<code>as</code>（shared utilities 以外）約 2,000 處；intersection 改 interface extends，oxlint 沒有這條規則，要寫小 parser 自訂；某目錄禁用 useEffect（目前約 230 個、分布 140 個檔案）；新增型別化的 search params helper；禁用直接呼叫 fetch、改用型別化 API client <a class="ts" data-t="3618"></a> <a class="ts" data-t="3623"></a> <a class="ts" data-t="3632"></a> <a class="ts" data-t="3640"></a> <a class="ts" data-t="3653"></a></li>
+    <li>註解沒有適合的 lint rule。他提到 Lauren Tan（Poteto）的做法是直接禁止註解，他也想往這方向，考慮分目錄分階段 <a class="ts" data-t="3662"></a></li>
+    <li>數字：新功能的 diagrams 目錄有 18% 是註解，全 repo 平均 12% <a class="ts" data-t="3676"></a> <a class="ts" data-t="3677"></a></li>
+    <li>他請 agent 評估：如果立刻刪掉 diagrams 目錄所有註解，有哪些資訊是無法從 code 推出來的？ <a class="ts" data-t="3711"></a></li>
+    <li>建議二：修正那些在教錯誤寫法的文件 <a class="ts" data-t="3700"></a></li>
+    <li>建議三：prototype 的 code 被直接複製、而不是重新實作，要改 prototype skill 和 implement-spec 的實作者指示，他請 agent 到 mattpocock/skills 開 issue。他的 skills 常常就是這樣從 retro 慢慢改進的 <a class="ts" data-t="3716"></a> <a class="ts" data-t="3730"></a> <a class="ts" data-t="3734"></a></li>
+    <li>建議四：單一 reviewer agent 吃不下大 diff。code review skill 被限制在約 400 字，他覺得不合理，可能要把更多部分分給 sub-agent。逐 ticket review 理論上可行但太慢 <a class="ts" data-t="3773"></a></li>
+    <li>其他：implement-spec 太早建立 merger agent；測試套件要 hill climb 加速；他的 verify-CVM skill（在瀏覽器驗證實作）相關項目也開 issue；其餘小項各開 issue，估計會有約 20 個 issue，多數不必 grilling，直接交給 agent <a class="ts" data-t="3797"></a> <a class="ts" data-t="3805"></a> <a class="ts" data-t="3810"></a> <a class="ts" data-t="3831"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p16" data-start="3856">
+  <div class="ph"><span class="no">Part 16</span><h2>註解稽核：為什麼想禁用註解</h2><a class="ts" data-t="3856"></a></div>
+  <ul>
+    <li>註解稽核結果：約 2,000 行註解中，約 940 行現在就可以刪，約 1,000 行在解釋 code 看不出來的理由；有 7 則已經過時 <a class="ts" data-t="3859"></a> <a class="ts" data-t="3864"></a></li>
+  </ul>
+  <div class="quote">「註解讓 workaround 擴散，像一片遮羞的無花果葉：agent 放個解釋性註解，就覺得這樣沒問題。如果禁止寫註解，它可能根本不會走那條 workaround。」 <a class="ts" data-t="3883"></a> <a class="ts" data-t="3897"></a></div>
+  <ul>
+    <li>他要 agent 更激進地分類：哪些可以搬進 ADR、哪些可以改成不需要註解的做法、哪些可以直接刪 <a class="ts" data-t="3930"></a></li>
+    <li>agent 同意：workaround 旁邊的註解，通常標示的是 code 本該設計得不同的地方。tldraw 與 Cmd-K 的怪癖多半可以包成 adapter，race condition 的限制多半可以寫成測試名稱 <a class="ts" data-t="3944"></a> <a class="ts" data-t="3947"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p17" data-start="3958">
+  <div class="ph"><span class="no">Part 17</span><h2>試用完成的功能</h2><a class="ts" data-t="3958"></a></div>
+  <ul>
+    <li>整串 PR 已 merge 上線。拍下臉、在縮圖上加文字、畫一個手指著的框，可以切換圖後面的深色面板 <a class="ts" data-t="3959"></a> <a class="ts" data-t="3978"></a></li>
+    <li>回到列表可以選這張縮圖上傳 YouTube，也能點回去繼續編輯；跟 prototype 的還原度很高，也能插入 icon <a class="ts" data-t="4000"></a> <a class="ts" data-t="4008"></a></li>
+    <li>更激進的註解分析：22 則可以直接刪，18 個 workaround 需要改 <a class="ts" data-t="4028"></a> <a class="ts" data-t="4029"></a></li>
+    <li>他覺得這裡可能有一個新 skill：把 repo 裡的註解當成 code smell 逐一檢查，看它在描述什麼 workaround，能否連同註解一起去掉 <a class="ts" data-t="4045"></a></li>
+    <li>建議的三個 ADR：CVM 的自訂 shape 是持久化契約、face cam 置中是憑目測調的、diagram PNG 在執行中的 app 裡渲染；他都同意，最後請 agent 開一個總括 issue 收攏這些發現 <a class="ts" data-t="4056"></a> <a class="ts" data-t="4057"></a> <a class="ts" data-t="4073"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p18" data-start="4082">
+  <div class="ph"><span class="no">Part 18</span><h2>下一步，以及人在流程中的價值</h2><a class="ts" data-t="4082"></a></div>
+  <ul>
+    <li>下一步：自己 QA 這個功能，找出可改進處開成 issue，交給 agent 直接處理（多半不用 grilling），diff 預期都很小、可以 one-shot <a class="ts" data-t="4090"></a></li>
+  </ul>
+  <div class="quote">「我最有價值的地方在前段的對齊：把一切談清楚、做 prototype；以及後段：用技術專業強加 coding standards，說『這不好，改成這樣』。grilling 和 retro 是我介入系統的兩個主要節點。」 <a class="ts" data-t="4111"></a> <a class="ts" data-t="4115"></a> <a class="ts" data-t="4129"></a> <a class="ts" data-t="4133"></a></div>
+  <ul>
+    <li>再加上 QA，以及放進自己的品味，確保一切感覺對、運作符合預期 <a class="ts" data-t="4140"></a></li>
+  </ul>
+</section>
+
+<div class="gaps">
+  <h2>補充：值得留意的地方</h2>
+  <ul>
+    <li>整個流程中 agent 有三次判斷失誤被他抓到：沒問就建 ADR、漏看既有的搜尋功能、沿用 260k tokens 的舊 sub-agent。grilling 的價值部分來自他對 glossary 和 codebase 的熟悉度 <a class="ts" data-t="1275"></a> <a class="ts" data-t="1866"></a> <a class="ts" data-t="2386"></a></li>
+    <li>他明說逐行 review 是為了示範；他主張必須 review 的只有 one-way door（這次是 additive migration），其他 review 意見都轉成系統改進而不是擋 PR <a class="ts" data-t="3132"></a> <a class="ts" data-t="3418"></a></li>
+    <li>這是單人使用的 personal software；stacked diffs 與 feature flag 是他「假裝成 production 系統」的示範，不是他平常對這個 repo 的做法 <a class="ts" data-t="3010"></a></li>
+  </ul>
+</div>
+
+<footer class="foot">
+  <ul>
+    <li>這支影片只有 Matt 一人講解，引號內的話是依字幕翻譯，不是逐字原文。</li>
+    <li>skill 名稱（grill-with-docs、to-spec、to-tickets、implement-spec、retro 等）依口述轉寫，實際名稱以 mattpocock/skills repo 為準。</li>
+    <li>自動字幕把 Wispr Flow 聽成 Whisper Flow、tldraw 聽成 TL Draw、oxlint 聽成 OX Lint、useEffect 聽成 user effect，本頁已修正。</li>
+    <li>時間戳是從 YouTube 字幕的原始時間定位的，可能有幾秒誤差。</li>
+    <li>如果內嵌播放器無法載入（例如直接用 file:// 開啟），點時間戳會改成在新分頁開啟 YouTube 的同一個時間點。</li>
+  </ul>
+</footer>
+</div></main>
+
+<script>
+(function(){
+  var VID = "jVBlkOF8sHk";
+  var player = null, ready = false, failed = false;
+
+  function fmt(s){ s=+s; var h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+    var mm = h ? String(m).padStart(2,"0") : String(m);
+    return (h? h+":" : "") + mm + ":" + String(x).padStart(2,"0"); }
+  function ytUrl(s){ return "https://www.youtube.com/watch?v="+VID+"&t="+s+"s"; }
+
+  // decorate timestamp chips
+  document.querySelectorAll("a.ts").forEach(function(a){
+    var t = a.getAttribute("data-t");
+    a.textContent = fmt(t);
+    a.href = ytUrl(t);
+    a.title = "跳到 " + fmt(t) + " 播放";
+    var ext = document.createElement("a");
+    ext.className = "ext"; ext.href = ytUrl(t); ext.target = "_blank"; ext.rel = "noopener";
+    ext.textContent = "↗"; ext.title = "在 YouTube 新分頁開啟";
+    a.after(ext);
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      if (ready && !failed) { player.seekTo(+t, true); player.playVideo(); }
+      else { window.open(ytUrl(t), "_blank", "noopener"); }
+    });
+  });
+
+  // build TOC from parts
+  var parts = Array.prototype.slice.call(document.querySelectorAll("section.part"));
+  var toc = document.getElementById("toc");
+  parts.forEach(function(sec){
+    var a = document.createElement("a");
+    a.href = "#" + sec.id;
+    a.innerHTML = '<span class="t">'+fmt(sec.dataset.start)+'</span><span>'+
+      sec.querySelector(".no").textContent+"｜"+sec.querySelector("h2").textContent+"</span>";
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      sec.scrollIntoView({behavior:"smooth", block:"start"});
+      if (ready && !failed) { player.seekTo(+sec.dataset.start, true); player.playVideo(); }
+    });
+    sec._toc = a;
+    toc.appendChild(a);
+  });
+
+  // highlight current part while playing
+  var lastActive = null;
+  function markActive(sec){
+    if (sec === lastActive) return;
+    if (lastActive){ lastActive.classList.remove("active"); lastActive._toc.classList.remove("active"); }
+    if (sec){ sec.classList.add("active"); sec._toc.classList.add("active");
+      var tc=document.getElementById("toc"); tc.scrollTo({left: sec._toc.offsetLeft - tc.clientWidth/2 + sec._toc.clientWidth/2, behavior:"smooth"});
+      document.getElementById("nowPart").textContent = sec.querySelector(".no").textContent+"｜"+sec.querySelector("h2").textContent; }
+    lastActive = sec;
+  }
+  setInterval(function(){
+    if (!ready || failed || !player.getCurrentTime) return;
+    var t = player.getCurrentTime(), cur = null;
+    parts.forEach(function(sec){ if (t >= +sec.dataset.start) cur = sec; });
+    markActive(cur);
+  }, 1000);
+
+  // narrow screens: collapse / expand the floating content panel
+  var tg = document.getElementById("toggle");
+  tg.addEventListener("click", function(){
+    var c = document.body.classList.toggle("collapsed");
+    tg.textContent = c ? "展開重點" : "收合重點";
+  });
+
+  // YouTube IFrame API
+  window.onYouTubeIframeAPIReady = function(){
+    var vars = { rel:0, modestbranding:1, playsinline:1 };
+    if (location.protocol.indexOf("http") === 0) vars.origin = location.origin;
+    player = new YT.Player("yt", {
+      videoId: VID, playerVars: vars,
+      events: {
+        onReady: function(){ ready = true; window.__ytPlayer = player; },
+        onError: function(){ failed = true;
+          document.getElementById("nowPart").textContent = "內嵌播放器無法載入，點時間戳會改在 YouTube 新分頁開啟"; }
+      }
+    });
+  };
+  var s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  s.onerror = function(){ failed = true; };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
