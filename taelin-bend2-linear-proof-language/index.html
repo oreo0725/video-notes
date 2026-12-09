@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Victor Taelin：Bend2，跑得跟 C 一樣快、能上 GPU 的 linear proof language</title>
+<style>
+  :root{
+    --bg:#f7f6f3; --card:#ffffff; --ink:#1f2328; --muted:#5f6670; --line:#e4e2dc;
+    --accent:#c2410c; --accent-soft:#fff1e8;
+    --q:#1d4ed8; --q-soft:#eef3ff;
+    --ex:#047857; --ex-soft:#ecfdf5;
+    --warn:#a16207; --warn-soft:#fef9e7;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+  html,body{height:100%}
+  body{overflow:hidden;display:grid;grid-template-rows:min(50vh, 56.25vw) auto minmax(0,1fr)}
+  .stage{background:#000;width:100%;height:100%;min-height:0}
+  .stage > div,.stage iframe{width:100%;height:100%;display:block;border:0}
+  .bar{background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.06);
+    display:flex;align-items:center;gap:14px;padding:8px 16px;min-width:0;z-index:2}
+  .now{font-size:13px;color:var(--muted);white-space:nowrap;flex:0 0 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis}
+  .now b{color:var(--ink)}
+  nav.toc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;flex:1 1 auto;min-width:0;padding:2px 0}
+  nav.toc a{flex:0 0 auto;display:flex;gap:6px;align-items:baseline;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
+    color:var(--ink);text-decoration:none;font-size:13px;line-height:1.5;background:var(--bg);white-space:nowrap}
+  nav.toc a:hover{border-color:var(--accent)}
+  nav.toc a.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+  nav.toc .t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+  nav.toc a.active .t{color:var(--accent)}
+  main.scroller{overflow-y:auto;min-height:0;scroll-behavior:smooth}
+  .content{max-width:920px;margin:0 auto;padding:24px 24px 80px}
+  header.hero{margin-bottom:28px}
+  .kicker{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:700;text-transform:uppercase}
+  h1{font-size:28px;line-height:1.35;margin:6px 0 10px}
+  .meta{color:var(--muted);font-size:14px}
+  .meta a{color:inherit}
+  .chain{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:22px 0}
+  .chain h2{font-size:17px;margin:0 0 12px}
+  .flow{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+  .flow li{position:relative;padding:8px 0 8px 34px}
+  .flow li::before{content:attr(data-n);position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+  .flow li:not(:last-child)::after{content:"";position:absolute;left:10.5px;top:33px;bottom:-9px;width:1px;background:var(--line)}
+  .note{font-size:13.5px;color:var(--muted);background:var(--bg);border-radius:10px;padding:10px 14px;margin-top:12px}
+
+  section.part{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:18px 0;scroll-margin-top:12px}
+  section.part.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .ph .no{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px}
+  .ph h2{font-size:20px;margin:0;line-height:1.4;flex:1 1 300px}
+  .q{background:var(--q-soft);border-left:4px solid var(--q);border-radius:8px;padding:10px 14px;margin:14px 0}
+  .q .lbl{color:var(--q)}
+  .lbl{font-weight:700;font-size:13px;margin-right:6px}
+  h3{font-size:15.5px;margin:18px 0 6px;color:var(--ink)}
+  ul{margin:4px 0;padding-left:20px}
+  li{margin:4px 0}
+  .ex{background:var(--ex-soft);border-radius:8px;padding:8px 12px;margin:8px 0}
+  .ex .lbl{color:var(--ex)}
+  .quote{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:10px 0;font-weight:600}
+  .warn{background:var(--warn-soft);border-radius:8px;padding:8px 12px;margin:8px 0}
+  .warn .lbl{color:var(--warn)}
+  a.ts{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-variant-numeric:tabular-nums;font-weight:600;
+    color:var(--accent);background:var(--accent-soft);border:1px solid #fbd5bd;border-radius:999px;padding:0 8px;margin:0 2px;
+    text-decoration:none;line-height:20px;vertical-align:1px;white-space:nowrap;cursor:pointer}
+  a.ts::before{content:"▶";font-size:9px}
+  a.ts:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+  a.ext{font-size:12px;color:var(--muted);text-decoration:none;margin-left:2px}
+  footer.foot{margin-top:28px;font-size:13.5px;color:var(--muted)}
+  footer.foot li{margin:6px 0}
+  .gaps{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin:18px 0}
+  .gaps h2{font-size:18px;margin:0 0 8px}
+
+  @media (max-width:700px){
+    .content{padding:16px 14px 60px}
+    .now{display:none}
+    h1{font-size:22px}
+  }
+
+  /* ===== RWD ===== */
+  button.toggle{display:none}
+
+  /* wide: video fixed on the left half (TOC under it), content scrolls on the right half */
+  @media (min-width:1024px){
+    body{display:grid;grid-template-columns:50vw minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#121212}
+    .stage{grid-column:1;grid-row:1;height:auto;aspect-ratio:16/9}
+    .bar{grid-column:1;grid-row:2;flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px;
+      background:#121212;border:0;box-shadow:none;overflow:hidden}
+    .bar .now{max-width:none;color:#b8b8b8}
+    .bar .now b{color:#fff}
+    .bar nav.toc{flex-wrap:wrap;overflow-y:auto;align-content:flex-start}
+    .bar nav.toc a{background:#1f1f1f;border-color:#333;color:#e6e6e6}
+    .bar nav.toc a .t{color:#9a9a9a}
+    .bar nav.toc a.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .bar nav.toc a.active .t{color:#ffe3d3}
+    main.scroller{grid-column:2;grid-row:1 / 3;background:var(--bg)}
+    .content{max-width:860px;padding:28px 32px 80px}
+  }
+
+  /* narrow: video fills the whole page, content floats semi-transparent on the right */
+  @media (max-width:1023.98px){
+    body{display:block}
+    .stage{position:fixed;inset:0;z-index:1}
+    .bar{display:none}
+    main.scroller{position:fixed;z-index:5;top:12px;right:12px;bottom:12px;width:min(460px,60vw);
+      overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+      background:rgba(247,246,243,.78);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);
+      border:1px solid rgba(255,255,255,.35);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);
+      transition:transform .25s ease,opacity .25s ease}
+    .content{padding:48px 14px 40px}
+    h1{font-size:22px}
+    .chain,section.part,.gaps{background:rgba(255,255,255,.75);padding:16px}
+    .ph h2{font-size:17px;flex-basis:200px}
+    body.collapsed main.scroller{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+    button.toggle{display:block;position:fixed;z-index:6;top:20px;right:24px;
+      font:600 13px/1 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;color:#fff;background:rgba(194,65,12,.92);
+      border:0;border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  }
+  @media (max-width:560px){
+    main.scroller{width:72vw;right:8px;top:8px;bottom:8px}
+    button.toggle{top:14px;right:16px}
+  }
+</style>
+</head>
+<body>
+<div class="stage"><div id="yt"></div></div>
+<div class="bar">
+  <div class="now">目前播放：<b id="nowPart">—</b></div>
+  <nav class="toc" id="toc"></nav>
+</div>
+<button class="toggle" id="toggle" type="button">收合重點</button>
+<main class="scroller"><div class="content">
+
+
+<header class="hero">
+  <div class="kicker">演講重點整理 · SF Lean Meetup</div>
+  <h1>Victor Taelin：Bend2，一個追上 C 效能、能跑在 GPU 上的 linear proof language</h1>
+  <div class="meta">講者：Victor Taelin（Higher Order Company 創辦人）<br>
+    SF Lean Meetup · 2026-10-26 演講 · 上傳 2026-11-19 · 1:03:31 · <a href="https://www.youtube.com/watch?v=PqufdZ5skWQ" target="_blank" rel="noopener">在 YouTube 開啟</a></div>
+</header>
+
+<div class="chain">
+  <h2>全場主軸：一條因果鏈</h2>
+  <ol class="flow">
+    <li data-n="1"><b>十年起點</b>：Haskell 不夠快 → 追 optimal evaluation，做出 HVM1、HVM2、Bend1，但單核仍比 C 慢約 190 倍 <a class="ts" data-t="90"></a></li>
+    <li data-n="2"><b>斷捨離</b>：Bend2 丟掉 self types、interaction calculus、optimal evaluation，改用「不令人意外的 kernel」＋ Python 風格語法糖＋強力最佳化 compiler <a class="ts" data-t="888"></a></li>
+    <li data-n="3"><b>用 linearity 換一致性</b>：不准 clone 帶 lambda 的值（closure）→ 所有歷史悖論都源自「lambda 複製自己」→ 連 Type : Type 都能在 Lean 裡證明 consistent <a class="ts" data-t="1736"></a></li>
+    <li data-n="4"><b>用限制換速度</b>：kernel 簡單到能近乎 1:1 編成可讀的 C；16 個 benchmark 平均只比 C 慢約 30%（Lean 約慢 2 倍多），checker 也遠快於 Lean <a class="ts" data-t="2336"></a></li>
+    <li data-n="5"><b>平行化免費送</b>：純函式＋linearity，用一行 fork-join 標註就能在 CPU／GPU 自動平行，shader 就是一般 Bend 函式 <a class="ts" data-t="1196"></a></li>
+    <li data-n="6"><b>真正的目的</b>：讓 AI 在「laws（定理）」護欄下做 auto research，不會邊優化邊弄壞別的東西 <a class="ts" data-t="3361"></a></li>
+    <li data-n="7"><b>下一步 Bend3</b>：用 Bend 重寫自己的 compiler，交給 AI 無限次優化，目標是世界上最快、且被證明正確的 compiler <a class="ts" data-t="3463"></a></li>
+  </ol>
+  <div class="note">貫穿全場的取捨是<b>「Bend 不求比 Lean 更有表達力，只求比 Lean 更快」</b>：拿掉 closure 複製、inference、tactics，換到 C 等級的執行速度和極快的 proof checking。<br>
+  點 <span style="color:var(--accent);font-weight:600">▶ 時間</span> 會讓影片跳到那個時間點播放；點旁邊的 ↗ 會在 YouTube 新分頁開啟同一個時間點。</div>
+</div>
+
+<section class="part" id="p0" data-start="0">
+  <div class="ph"><span class="no">Intro</span><h2>開場</h2><a class="ts" data-t="0"></a></div>
+  <ul>
+    <li>Taelin 先澄清自己「不是網紅」，Twitter 上多是隨手亂發的東西，想看 type theory 的人可以去追別人 <a class="ts" data-t="5"></a></li>
+    <li>他坦言當天很累、英文口說不流利（英文不是拼音文字，很多會寫的字不會念），請大家提問時講慢一點 <a class="ts" data-t="30"></a></li>
+    <li>自我介紹：來自 Higher Order Company，要講的 Bend 是一個「為了快而設計的 proof language」 <a class="ts" data-t="69"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p1" data-start="83">
+  <div class="ph"><span class="no">Part 1</span><h2>Optimal Evaluation：一切從十年前的 Reddit 提問開始</h2><a class="ts" data-t="83"></a></div>
+  <ul>
+    <li>大約十年前他熱愛 Haskell（他心中最核心的 functional language），但拿來寫遊戲時不夠快 <a class="ts" data-t="90"></a></li>
+    <li>文獻中早有「最佳化實作 functional language」的 optimal evaluation 演算法，GHC 卻沒用。他在 Haskell subreddit 發文問為什麼 <a class="ts" data-t="117"></a></li>
+    <li>得到的回答是：理論上 optimal，但 <b>Asperti</b> 早年一篇論文的「負面結果」讓業界和學界都放棄了這個演算法 <a class="ts" data-t="163"></a></li>
+    <li>他直接寫信問 Asperti。對方回了很有意思的信，後來還發了新論文、引用那篇 Reddit 討論串，向大家說明<b>那其實不是負面結果</b> <a class="ts" data-t="204"></a></li>
+    <li>結論：沒人知道為什麼沒人在做這件事，他認為是整個社群的溝通失誤，也是他第一次體會到「人類很不擅長溝通」 <a class="ts" data-t="248"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：2015 年的兩個實作 Optlam 與 Absal</span>他把論文實作出來（兩次嘗試，即 Optlam 與 Absal 兩個 repo）。在 modular exponentiation 這類計算上比 Haskell 快了<b>數千到數百萬倍</b>（指數級加速），但單論一般效率反而慢很多，看不出能變成像 C 那樣實用的語言。 <a class="ts" data-t="264"></a> <a class="ts" data-t="279"></a></div>
+  <div class="warn"><span class="lbl">他坦白</span>那時的實作只對 lambda calculus 的一個子集是 sound 的。他說這場不是要講這個演算法，所以點到為止。 <a class="ts" data-t="315"></a></div>
+</section>
+
+<section class="part" id="p2" data-start="340">
+  <div class="ph"><span class="no">Part 2</span><h2>Interaction Calculus：把 lambda 和 pair 的互動「交叉」</h2><a class="ts" data-t="340"></a></div>
+  <ul>
+    <li>之後三年他斷斷續續研究：換記憶體表示法、換編譯方式，想讓它更快 <a class="ts" data-t="340"></a></li>
+    <li>出發點：lambda calculus 只有 function 與 application；再加上 pair 與 projection，就有兩種互動——beta reduction（套用函式）和 pair projection <a class="ts" data-t="379"></a> <a class="ts" data-t="417"></a></li>
+    <li>關鍵提問：如果把兩種互動<b>交叉</b>呢？對 pair 做 application、對 lambda 做 projection？傳統 lambda calculus 沒有定義這些 <a class="ts" data-t="446"></a></li>
+    <li>用最直觀的方式定義它們（代價是要放棄 scope）後，這套文字系統<b>等價於 interaction combinators</b>，也就是 optimal evaluation 的核心 <a class="ts" data-t="480"></a></li>
+    <li>於是有了實作 optimal evaluation 的新格式，指數級加速都保留，也許還能更快。他發表了這個想法，但當時沒有下文 <a class="ts" data-t="500"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p3" data-start="518">
+  <div class="ph"><span class="no">Part 3</span><h2>Formality 與 Kind：在 Ethereum Foundation 推動 formal verification</h2><a class="ts" data-t="518"></a></div>
+  <div class="ex"><span class="lbl">背景：Ethereum 的 code is law</span>合約部署到鏈上後沒人能撤下或修補。很多合約存著數百萬美元又帶有 bug，有人利用 bug 把錢提走，整件事不如預期。 <a class="ts" data-t="518"></a> <a class="ts" data-t="540"></a></div>
+  <ul>
+    <li>他對 Ethereum Foundation 施加了很大的「政治壓力」，要求合約做 formal verification：不能修補的東西，第一版就得沒有 bug <a class="ts" data-t="558"></a></li>
+    <li>「在 Lean meetup 講這個大家都懂」：他知道唯一能確保軟體第一版沒 bug 的方法就是 formal verification <a class="ts" data-t="570"></a></li>
+    <li>Foundation 讓他在內部做一個能編譯到 EVM 的 formal language，就是 <b>Formality</b>，他從此開始研究 dependent type 語言怎麼實作 <a class="ts" data-t="583"></a></li>
+    <li>他偏好簡單：採用 Aaron Stump 的 <b>self types</b>，這個 type theory primitive 不必在 core 實作 inductive data types 就能表達它們（Lean 的證明就依賴 inductive types） <a class="ts" data-t="612"></a> <a class="ts" data-t="634"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p4" data-start="651">
+  <div class="ph"><span class="no">Part 4</span><h2>HVM1 與 HVM2</h2><a class="ts" data-t="651"></a></div>
+  <ul>
+    <li>幾年後他用 interaction calculus 做出更省記憶體的 optimal evaluation 版本，專注了幾天就完成 <a class="ts" data-t="651"></a></li>
+    <li>結果：在實際程式上從<b>比 Haskell 慢數千倍</b>一口氣變成<b>只慢 3–4 倍</b>，雖然還比不上 GHC，但第一次不再慢得離譜 <a class="ts" data-t="675"></a> <a class="ts" data-t="678"></a></li>
+    <li>這就是 <b>HVM1</b>，他認為是第一個「不會慢到不能用」的 optimal evaluation 實作。higher-order code 上是指數級加速（差距是漸近的，圖表其實沒意義）；一般效能也沒比 GHC 慢太多 <a class="ts" data-t="702"></a> <a class="ts" data-t="715"></a></li>
+    <li>兩年後他成立公司專心研究：「對人類來說，總該有人做這件事」 <a class="ts" data-t="737"></a></li>
+    <li>公司內做出 <b>HVM2</b>：同一個演算法、另一種記憶體格式（不再基於 interaction calculus），是樹狀格式，非常適合 GPU <a class="ts" data-t="753"></a> <a class="ts" data-t="768"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p5" data-start="781">
+  <div class="ph"><span class="no">Part 5</span><h2>Bend1 與 Bend2</h2><a class="ts" data-t="781"></a></div>
+  <ul>
+    <li><b>Bend1</b> 建在 HVM2 上：Python 風格、沒有型別系統、沒有 formal verification 的 untyped 語言，跑在 GPU 上 <a class="ts" data-t="775"></a></li>
+    <li>他說除了 Bend 之外，沒有其他能在 GPU 上跑、又有 closures、higher-order functions、任意遞迴，以及每秒數百萬次小物件配置的 allocator 的語言 <a class="ts" data-t="796"></a> <a class="ts" data-t="802"></a></li>
+    <li>不用自己配置記憶體、沒有 array、不靠 vector，表達力不受限，是「像 JavaScript、Python 那樣完整的高階語言」 <a class="ts" data-t="824"></a></li>
+    <li>問題：它會隨核心數擴展，但<b>單核比 C 慢約 190 倍</b>，等於要整張 GPU 才做得到 C 一個核心做的事，理論有趣但不實用 <a class="ts" data-t="861"></a></li>
+    <li>今年他把 self types、interaction calculus、HVM1／2、optimal evaluation 全部結合起來……然後<b>全部丟掉</b>。Bend2 一個都沒用，很多人沒注意到這點 <a class="ts" data-t="888"></a></li>
+  </ul>
+  <h3>為什麼丟掉 self types <a class="ts" data-t="909"></a></h3>
+  <ul>
+    <li>self types 表達力極強，Formality 甚至能做很多瘋狂的 type-level 技巧；有興趣的人應該研究 <a class="ts" data-t="909"></a></li>
+    <li>他推薦觀眾提到的 <b>Narya</b>（Shulman 的 prover），認為是當今最深刻、最有前景的 type theory 專案之一，猜它用了某種 self types <a class="ts" data-t="943"></a> <a class="ts" data-t="955"></a></li>
+    <li>但 self types 很難形式化。他想對世界宣稱「Bend2 是 consistent 的，證不出假命題」，用 self types 幾乎不可能，Formality 就完全沒有一致性證明 <a class="ts" data-t="984"></a> <a class="ts" data-t="1004"></a></li>
+  </ul>
+  <h3>為什麼丟掉 interaction calculus <a class="ts" data-t="1020"></a></h3>
+  <ul>
+    <li>有的版本能上 GPU、有的版本單核很快，但沒有一個版本<b>兩者兼得</b> <a class="ts" data-t="1020"></a></li>
+    <li>原因在「dup-lam」互動（對 lambda 做複製／projection）：寫 compiler 時會碰到必須把整個 stack superimpose 的情況，他不知道怎麼把這段編成 C 等級的單核速度 <a class="ts" data-t="1041"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p6" data-start="1056">
+  <div class="ph"><span class="no">Part 6</span><h2>Bend2 是什麼？</h2><a class="ts" data-t="1056"></a></div>
+  <ul>
+    <li>一個<b>刻意平凡</b>的 kernel，設計目標是可信、可擴展、快速 <a class="ts" data-t="1064"></a></li>
+    <li>上面是一組像 Python 的熟悉語法糖，沒什麼驚喜 <a class="ts" data-t="1068"></a></li>
+    <li><b>沒有 inference、沒有 unification、沒有 tactics、沒有任何 proof search</b> <a class="ts" data-t="1079"></a></li>
+    <li>再加上一個很強的最佳化 compiler。Bend2 就是「做出一個很快的平行 proof language 所需的最小集合」 <a class="ts" data-t="1091"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：Hello World</span>看起來就是 Python。回傳 IO type，因為語言本身是 pure，所以是 monadic 的，然後 print。 <a class="ts" data-t="1120"></a> <a class="ts" data-t="1132"></a></div>
+  <div class="ex"><span class="lbl">例子：定理與證明</span>沒有 tactics。定理用 forall、exists、等式寫出來；證明就是寫函式：pattern matching 做 case analysis、遞迴就是 induction，加上原生的 rewrite。他說「幾乎什麼都能證，但不是全部」，後面會細講。 <a class="ts" data-t="1138"></a> <a class="ts" data-t="1150"></a></div>
+</section>
+
+<section class="part" id="p7" data-start="1196">
+  <div class="ph"><span class="no">Part 7</span><h2>Parallelism：一行標註的 fork-join</h2><a class="ts" data-t="1196"></a></div>
+  <ul>
+    <li>他過去在那些瘋狂嘗試中學到的東西，都灌進了 Bend2 的設計，例如<b>自動平行化</b>（不是 100% 自動） <a class="ts" data-t="1196"></a></li>
+    <li>做法：一次宣告兩個區域變數（例如 <code>a, b = pow2(p), pow2(p)</code>），就等於告訴 compiler「這兩個呼叫可以平行跑」 <a class="ts" data-t="1237"></a></li>
+    <li>類似 Haskell 的 <code>par</code> annotation，但他認為更好用，因為 <code>par</code> 跟 linearity 搭配得不好 <a class="ts" data-t="1229"></a></li>
+    <li>compiler 用 scheduler 把工作分給所有核心（CPU 或 GPU），核心飽和後就改成單執行緒跑，這段會非常快 <a class="ts" data-t="1250"></a></li>
+    <li>scheduler 很簡單，不像 GHC 有 task queue，但能用到大 GPU 的全部算力：可以拿來做 3D game engine、AI framework <a class="ts" data-t="1268"></a></li>
+    <li>不用開 thread、不用處理 lock、mutex 等平行程式的麻煩。core 是 pure 而且簡單，所以編成高效率 kernel 是做得到的 <a class="ts" data-t="1291"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p8" data-start="1312">
+  <div class="ph"><span class="no">Part 8</span><h2>Shader 就只是函式</h2><a class="ts" data-t="1312"></a></div>
+  <div class="ex"><span class="lbl">例子：ray tracing</span>寫 shader 不需要 OpenGL 或 CUDA，寫一般 Bend 函式就好。這個函式呼叫自己四次形成 quadtree 填滿整個畫面，到 base case 時發射光線算出該像素的顏色，然後被編成 CUDA 或 Metal kernel，在他的 Mac 上跑到約 120 FPS。 <a class="ts" data-t="1312"></a> <a class="ts" data-t="1320"></a> <a class="ts" data-t="1339"></a> <a class="ts" data-t="1347"></a></div>
+  <div class="ex"><span class="lbl">例子：AI vibe-code 的 3D 遊戲</span>一個 AI 模型在 Bend 裡 vibe-code 出的遊戲：Bend 本身沒有任何 3D 引擎，AI 直接用純 Bend 寫出有 mesh、光照、碰撞的 3D rendering engine，跑到 120 FPS。每個像素都由純 Bend 函式算出來，用 Haskell 做這件事會因為跑在 CPU 上而效能不佳。 <a class="ts" data-t="1357"></a> <a class="ts" data-t="1365"></a> <a class="ts" data-t="1374"></a> <a class="ts" data-t="1391"></a></div>
+</section>
+
+<section class="part" id="p9" data-start="1392">
+  <div class="ph"><span class="no">Part 9</span><h2>Law-Guarded Prompting：贏了就是 bug</h2><a class="ts" data-t="1392"></a></div>
+  <ul>
+    <li>他認為大家需要改善 formal verification 的溝通：業界多數人根本不知道它是什麼，以為是數學家寫論文用的 <a class="ts" data-t="1426"></a></li>
+    <li>他的解釋：formal proof 就是<b>一個涵蓋無限多輸入的 test</b> <a class="ts" data-t="1447"></a></li>
+    <li>他把 theorem 改叫 <b>laws</b>，覺得比較直觀；<code>laws.bend</code> 檔就只是一串定理（型別） <a class="ts" data-t="1464"></a> <a class="ts" data-t="1472"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：碰不到旗子的小遊戲</span>一個小遊戲裡有一面旗子，以及一條 law：「不論怎麼走，都不可能碰到旗子」。把 code 交給 AI，隨便下 prompt，例如叫 Claude「讓棋盤可以左右穿越（wrap around）」。 <a class="ts" data-t="1481"></a> <a class="ts" data-t="1506"></a> <a class="ts" data-t="1509"></a></div>
+  <ul>
+    <li>用 JavaScript：Claude 改完後角色可以穿越邊界拿到旗子。這就是 bug，因為我們說過旗子不該被碰到，「贏了就是 bug」，而且沒有任何東西能阻止 AI <a class="ts" data-t="1523"></a></li>
+    <li>用有 formal verification 的語言（Lean 或 Bend）：compiler 檢查新 code 是否遵守 laws，不遵守的話 AI 有<b>證明義務</b>，必須證明 law 仍成立，否則無法交付 <a class="ts" data-t="1555"></a></li>
+    <li>compiler 一直叫 AI「再試一次」，所以<b>你拿到的程式只會是正確的</b> <a class="ts" data-t="1575"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">他的自嘲</span>對 Lean meetup 的聽眾來說這個 demo 很蠢，但這是他向非數學背景的人解釋 formal proof 的方式。 <a class="ts" data-t="1585"></a></div>
+</section>
+
+<section class="part" id="p10" data-start="1598">
+  <div class="ph"><span class="no">Part 10</span><h2>Kernel 核心功能</h2><a class="ts" data-t="1598"></a></div>
+  <ul>
+    <li>Kernel 刻意簡單：functions、data types、equality、data kinds、linearity、Type : Type <a class="ts" data-t="1611"></a></li>
+    <li><b>Functions</b>：dependent function type、lambda、application，沒什麼特別 <a class="ts" data-t="1650"></a></li>
+    <li><b>Data types</b>：原生 data type，不用 self encoding。<b>不支援 indexed types</b>（這點 Lean 表達力強得多），要用 equality 模擬 index，原因就是求簡單 <a class="ts" data-t="1623"></a> <a class="ts" data-t="1663"></a></li>
+    <li><b>Equality</b>：基本上就是 J axiom，沒有 univalence、沒有 higher inductive types <a class="ts" data-t="1695"></a></li>
+  </ul>
+  <h3>Data kinds：不能 clone 活的 closure <a class="ts" data-t="1736"></a></h3>
+  <ul>
+    <li>為了證明一致性，Bend2 <b>不能 clone 執行期的 closure</b>；如果可以，Bend 就不會是 consistent 的 <a class="ts" data-t="1736"></a></li>
+    <li>用一個 kind 系統來擋：屬於 <code>data</code> kind 的東西保證裡面沒有 lambda。例如 <code>Point</code> 是 data，<code>Box</code>（裡面有 lambda）是 type <a class="ts" data-t="1749"></a> <a class="ts" data-t="1780"></a></li>
+    <li>沒有 lambda 的值可以 clone，有 lambda 的不行。同一套機制也讓 array 能編成很有效率的 code（他也稱讚 Lean 在這方面做得很好，只是做法不同） <a class="ts" data-t="1808"></a></li>
+  </ul>
+  <h3>Linearity 與 Type : Type <a class="ts" data-t="1838"></a></h3>
+  <ul>
+    <li>Linearity 類似 Rust，基於 quantitative type theory，跟 Idris 的做法很像，只依 Bend 的需求做了少量調整，並且是一致性論證的一部分 <a class="ts" data-t="1842"></a></li>
+    <li>有 Type : Type 主要是「為了證明一個論點」，後面說明 <a class="ts" data-t="1820"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p11" data-start="1908">
+  <div class="ph"><span class="no">Part 11</span><h2>型別系統一致嗎？</h2><a class="ts" data-t="1908"></a></div>
+  <ul>
+    <li>有 Type : Type，還是 consistent，而且<b>在 Lean 裡證明了</b>。Bend 目前就是用 Lean 實作的 <a class="ts" data-t="1855"></a> <a class="ts" data-t="1873"></a></li>
+    <li>主定理（投影片上的簡化版）：只要一個 Bend 檔能通過檢查，它就沒有任何 top-level 定義的型別是 Empty <a class="ts" data-t="1884"></a></li>
+    <li>他自稱這是「最爛的證明一致性方式」：沒有 semantic model，只是純語法證明。但除非 Lean 本身不一致，否則在 Bend 裡證不出假命題 <a class="ts" data-t="1894"></a> <a class="ts" data-t="1905"></a></li>
+  </ul>
+  <h3>論點：功能本身不會不一致，組合才會 <a class="ts" data-t="1915"></a></h3>
+  <ul>
+    <li>Type : Type 本身不會不一致，任何單一功能都不會；不一致來自功能之間的互動 <a class="ts" data-t="1915"></a></li>
+    <li>讓 proof language 崩壞的是<b>不會終止的迴圈</b>，而意外產生迴圈只有兩條路 <a class="ts" data-t="1942"></a></li>
+    <li>第一條：不終止的遞迴，用 structural recursion 就能解決 <a class="ts" data-t="1969"></a></li>
+    <li>第二條：<b>會 clone 自己的 lambda</b>。Curry、Girard、Russell 這些讓數學家頭痛的悖論，全都是 lambda 在複製自己 <a class="ts" data-t="1980"></a> <a class="ts" data-t="2000"></a> <a class="ts" data-t="2003"></a> <a class="ts" data-t="2005"></a></li>
+    <li>Bend 不准 clone lambda，這些悖論全部不可能發生，所以一致性論證幾乎是 trivial 的，靠的不是什麼新理論 <a class="ts" data-t="2015"></a></li>
+    <li>另一個常見誤解：type level 不會終止 ≠ 語言不一致。不理想，但兩件事不同 <a class="ts" data-t="2070"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">他的警語</span>他明說不認為 Type : Type、不終止的 type level 是好的設計，這只是第一版的做法，主要為了教學、釐清誤解。之後的版本可能會改，換成有真正 model、更優雅的一致性證明。 <a class="ts" data-t="2086"></a> <a class="ts" data-t="2100"></a></div>
+</section>
+
+<section class="part" id="p12" data-start="2125">
+  <div class="ph"><span class="no">Part 12</span><h2>能證明哪些定理？表達力的得與失</h2><a class="ts" data-t="2125"></a></div>
+  <ul>
+    <li>拿掉這麼多東西還有用嗎？有：「C 連 closure 都沒有，整個世界還是建在 C 上」 <a class="ts" data-t="2130"></a></li>
+    <li>可以證明基礎代數、sorting 等演算法的定理，這些都不需要 closure <a class="ts" data-t="2140"></a></li>
+    <li>跟 Lean 一樣有表達力嗎？能放進 mathlib 嗎？他不確定，大概不行；Bend 比較冗長，也沒有 closure cloning <a class="ts" data-t="2165"></a></li>
+    <li>但有些地方<b>比 Lean 強</b>：可以寫 higher-order abstract syntax（HOAS）interpreter，Lean 要繞路 <a class="ts" data-t="2190"></a></li>
+    <li>也支援 <b>induction-recursion</b>（inductive type 與函式互相參照），Lean 不行 <a class="ts" data-t="2211"></a></li>
+  </ul>
+  <h3>緩解方案：templates <a class="ts" data-t="2228"></a></h3>
+  <ul>
+    <li>templates 是編譯期參數，編譯後就消失 <a class="ts" data-t="2231"></a></li>
+    <li>大家第一個問：不能 clone lambda，<code>List.map</code> 怎麼寫？答：把 <code>f</code> 標成 static，編譯後就消失 <a class="ts" data-t="2241"></a></li>
+    <li>要重複使用的 hypothesis（monads、type classes 等）幾乎都是靜態已知的，同樣可以處理。只要 lambda 不洩漏到 runtime，就能 clone <a class="ts" data-t="2262"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">真正的限制</span><code>twice</code> 這種「用靜態參數複製 lambda」的函式完全寫不出來；<code>scale</code> 函式要用 <code>map</code>，但傳進去的函式依賴 runtime 參數、不是靜態已知的，所以也不能用 <code>map</code>。 <a class="ts" data-t="2280"></a> <a class="ts" data-t="2286"></a></div>
+  <div class="quote">「Bend 不是要比 Lean 更有表達力，而是要比 Lean 更快。這才是整個目標。」 <a class="ts" data-t="2326"></a></div>
+</section>
+
+<section class="part" id="p13" data-start="2314">
+  <div class="ph"><span class="no">Part 13</span><h2>1 對 1 編譯成 C</h2><a class="ts" data-t="2314"></a></div>
+  <div class="ex"><span class="lbl">例子：sum 函式</span>因為有這些限制，Bend 能直接編成<b>幾乎可讀的 C</b>。投影片上 Bend 版和 C 版的 sum 長得非常像（他順口更正：實際上會被編成 tail loop）。 <a class="ts" data-t="2336"></a> <a class="ts" data-t="2349"></a></div>
+</section>
+
+<section class="part" id="p14" data-start="2361">
+  <div class="ph"><span class="no">Part 14</span><h2>效能：跟 C 同一個級距</h2><a class="ts" data-t="2361"></a></div>
+  <ul>
+    <li>16 個演算法差異很大的 benchmark 程式 <a class="ts" data-t="2362"></a></li>
+    <li>為了公平，他花了很多錢讓 AI 去最佳化 Lean、C、TypeScript 等各語言版本，比的不是他自己寫的 code，而是每個語言能拿到的最好版本 <a class="ts" data-t="2371"></a></li>
+    <li>結果：<b>Bend 平均比 C 慢約 30%</b>；<b>Lean 比 C 慢兩倍多</b> <a class="ts" data-t="2393"></a> <a class="ts" data-t="2395"></a></li>
+    <li>他強調 Lean 其實很快；Bend 的目標是貼近 C，讓大家把它當成 Rust 那一類語言，這些限制算是有回報 <a class="ts" data-t="2402"></a> <a class="ts" data-t="2408"></a></li>
+  </ul>
+  <h3>多核與 GPU <a class="ts" data-t="2413"></a></h3>
+  <ul>
+    <li>當初選 interaction calculus 是因為它能平行化，但其實不需要：<b>purity＋linearity＋簡單的 core</b> 就夠了。他認為這也可能適用於 Lean 的某個子集 <a class="ts" data-t="2413"></a> <a class="ts" data-t="2443"></a></li>
+    <li>Bend2 一樣能上 GPU，速度幾乎隨核心數線性提升 <a class="ts" data-t="2448"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：數字</span>某程式單核 8 秒 → 16 核（整台 MacBook）0.6 秒 → GPU 上幾乎瞬間完成。 <a class="ts" data-t="2455"></a> <a class="ts" data-t="2460"></a></div>
+</section>
+
+<section class="part" id="p15" data-start="2471">
+  <div class="ph"><span class="no">Part 15</span><h2>比 Lean 快 46 倍的 checker</h2><a class="ts" data-t="2471"></a></div>
+  <ul>
+    <li>Bend 的 checker 平均遠快於 Lean 的 checker（會有例外情況） <a class="ts" data-t="2471"></a></li>
+    <li>原因不是 code 寫得比較好，而是它<b>不做 unification、沒有 tactics、不做任何 search、沒有 type classes</b> <a class="ts" data-t="2481"></a> <a class="ts" data-t="2483"></a></li>
+    <li>整個 type checker 是 bidirectional 的，只對程式做一次線性掃描、檢查型別是否吻合。那些對人類有吸引力的功能，對「檢查證明」本身並不必要 <a class="ts" data-t="2496"></a> <a class="ts" data-t="2501"></a></li>
+  </ul>
+  <div class="quote">「Bend 是什麼？一個效能接近 Rust 的 Rust-like 語言，有 Lean-like 的證明、CUDA-like 的平行化，以及 Python-like 的語法。」 <a class="ts" data-t="2523"></a> <a class="ts" data-t="2526"></a></div>
+  <ul>
+    <li>整個專案的重點：設計出最簡單、快速、能上 GPU、有 formal verification 的語言 <a class="ts" data-t="2545"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p16" data-start="2558">
+  <div class="ph"><span class="no">Part 16</span><h2>下一步：Bend3 與 HVM</h2><a class="ts" data-t="2558"></a></div>
+  <ul>
+    <li><b>Bend3 會 bootstrap</b>：目前 kernel／checker 是在 Lean 裡驗證過的，但 compiler 沒有，而且 compiler bug 很多、code 品質他不滿意 <a class="ts" data-t="2558"></a> <a class="ts" data-t="2566"></a> <a class="ts" data-t="2568"></a></li>
+    <li>用 auto research loop 讓 compiler 每天變快，並把很多生態系吸收進來 <a class="ts" data-t="2584"></a></li>
+    <li>可能加入 universes、closure cloning，在<b>向下相容</b>的前提下解除 Bend2 的限制，同時盡量保持效能 <a class="ts" data-t="2596"></a> <a class="ts" data-t="2607"></a></li>
+  </ul>
+  <h3>HVM 會怎樣？ <a class="ts" data-t="2630"></a></h3>
+  <ul>
+    <li>他仍認為 HVM 很了不起：對 Church／Scott encoding 這類高度 higher-order 的程式，至今沒有比 interaction nets 更快的東西 <a class="ts" data-t="2644"></a> <a class="ts" data-t="2647"></a></li>
+    <li>計畫是<b>翻轉關係</b>：不再讓 Bend 跑在 HVM 上，而是先讓 Bend 把 GPU 用到極致，再<b>用 Bend 實作 HVM</b> <a class="ts" data-t="2666"></a></li>
+    <li>Bend repo 裡已經有一個 HVM5 的 demo 版本（還沒大力宣傳），想看進度可以去看 <a class="ts" data-t="2688"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">他的道歉</span>他原本以為這場只要講 10 分鐘，結果超時了。 <a class="ts" data-t="2711"></a></div>
+</section>
+
+<section class="part" id="p17" data-start="2730">
+  <div class="ph"><span class="no">Q&amp;A 1</span><h2>Q&amp;A：不用 interaction combinators，怎麼平行化？</h2><a class="ts" data-t="2730"></a></div>
+  <div class="q"><span class="lbl">提問（觀眾）</span>Bend2 不再編成 interaction combinators，那平行化怎麼運作？是每個函式都生出一個 worker pool 嗎？compiler 到底做了什麼？ <a class="ts" data-t="2739"></a> <a class="ts" data-t="2744"></a></div>
+  <ul>
+    <li>Bend 能直接編成 C，所以也能直接編成 CUDA 和 Metal kernel <a class="ts" data-t="2799"></a></li>
+    <li>但只是編上 GPU 還是只用一個核心。關鍵在雙變數宣告：執行到那一行就產生兩個 task <a class="ts" data-t="2843"></a></li>
+    <li>task 排成「一行」：1 → 2 → 4 → 8 → 16 個 task，直到整行填滿。<b>一行對應 GPU 的一個核心</b> <a class="ts" data-t="2863"></a> <a class="ts" data-t="2876"></a> <a class="ts" data-t="2886"></a></li>
+    <li>一行填滿時做一次座標轉置，讓每個核心各拿一個 task，再繼續擴張，直到整個「方塊」（整張 GPU）填滿，之後每個 task 就循序跑到底 <a class="ts" data-t="2921"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">他坦白</span>某些 task 先跑完時，其他核心就會閒置，確實如此。但他認為目前在 GPU 上做不出彈性的 work-stealing task queue。開發者唯一要做的就是<b>讓兩個平行呼叫的工作量差不多</b>，做到的話就不會因為沒有 work-stealing 而吃虧。 <a class="ts" data-t="2957"></a> <a class="ts" data-t="3011"></a></div>
+  <ul>
+    <li>好處：同一套寫法，就能讓 compiler 把 CPU、GPU 甚至 cluster 的核心都吃滿，不用為不同硬體各寫一份 <a class="ts" data-t="2990"></a></li>
+    <li>觀眾總結「就是 fork-join parallelism」，他同意：這是能做出的最簡單 scheduler <a class="ts" data-t="3035"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p18" data-start="3061">
+  <div class="ph"><span class="no">Q&amp;A 2</span><h2>Q&amp;A：這樣不會用掉指數級記憶體嗎？</h2><a class="ts" data-t="3061"></a></div>
+  <div class="q"><span class="lbl">追問（觀眾）</span>這樣做的後果是記憶體用量呈指數成長？ <a class="ts" data-t="3061"></a></div>
+  <ul>
+    <li>不會：task 方塊<b>填滿 GPU 核心就停止成長</b>，之後每個 thread 循序執行 <a class="ts" data-t="3070"></a></li>
+    <li>他舉 RTX 5090 為例，憑印象說整張卡像一個大約一萬六千多個 thread 的方塊（他自己說記憶不一定準） <a class="ts" data-t="3083"></a> <a class="ts" data-t="3109"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：bitonic sort</span>他說自己其實「賣弱」了：執行是<b>一波一波</b>的。他們寫的純函式 bitonic sort 會不斷擴張、收縮、改變形狀，填滿 GPU、reduce、再擴張，盡可能把 GPU 用滿。雖然不如 task queue 彈性，但也沒有他剛才講得那麼簡單。 <a class="ts" data-t="3129"></a> <a class="ts" data-t="3131"></a> <a class="ts" data-t="3156"></a></div>
+</section>
+
+<section class="part" id="p19" data-start="3181">
+  <div class="ph"><span class="no">Q&amp;A 3</span><h2>Q&amp;A：tail recursion 與 mutual recursion</h2><a class="ts" data-t="3181"></a></div>
+  <div class="q"><span class="lbl">提問（觀眾）</span>compiler 會把 tail recursive 函式編成迴圈嗎？mutually tail recursive（兩個函式互相 tail call）也支援嗎？ <a class="ts" data-t="3181"></a> <a class="ts" data-t="3190"></a></div>
+  <ul>
+    <li>tail recursion 有支援 <a class="ts" data-t="3192"></a></li>
+    <li>mutual 的部分他坦白：「我今天最好的答案是：不知道」。runtime、task queue、記憶體、collector 都是他設計的，之後才交給 AI 做 auto research 最佳化，所以他不確定 mutual tail call 實作了沒；沒有的話很快就會有 <a class="ts" data-t="3200"></a> <a class="ts" data-t="3221"></a> <a class="ts" data-t="3233"></a></li>
+  </ul>
+  <div class="q"><span class="lbl">追問（觀眾）</span>structural recursion 看起來都是同一個函式呼叫自己。能不能讓 <code>pow2</code> 去遞迴呼叫另一個函式？為了讓兩邊工作量平均，可能需要這樣做。 <a class="ts" data-t="3244"></a> <a class="ts" data-t="3263"></a></div>
+  <ul>
+    <li>他猜目前的 termination checker 不允許 mutual recursion，但可以用 unsafe flag 關掉 termination checker <a class="ts" data-t="3272"></a> <a class="ts" data-t="3282"></a></li>
+    <li>關掉後能不能正確編譯？他「幾乎確定」可以，但不是 100%，也可能記錯；現在沒有的話很快會有 <a class="ts" data-t="3300"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p20" data-start="3314">
+  <div class="ph"><span class="no">Q&amp;A 4</span><h2>Q&amp;A：整體願景是什麼？</h2><a class="ts" data-t="3314"></a></div>
+  <div class="q"><span class="lbl">提問（觀眾）</span>你的整體願景是什麼？希望社群開發者來用這個語言？重做一整套經過驗證的 stack？還是主打更快的 checker？ <a class="ts" data-t="3318"></a></div>
+  <ul>
+    <li>先補充第一次發表時沒講清楚的事：他想要「最簡單又快的 proof language」，真正的原因是 <b>auto research</b> <a class="ts" data-t="3340"></a></li>
+    <li>auto research：讓 AI 模型針對你在意的指標，不經人工介入地反覆優化軟體好幾天、好幾個月 <a class="ts" data-t="3361"></a></li>
+    <li>問題：假設你優化 10 個任務，AI 會讓那 10 個變好，但<b>把其他所有東西都弄壞</b>。凡是你忘了測的，AI 都會找到辦法弄壞 <a class="ts" data-t="3401"></a></li>
+    <li>解法是 formal verification：有 laws 擋著，AI 對任何專案做 auto research，結果只會是失敗或進步，不會退步 <a class="ts" data-t="3448"></a></li>
+    <li>要讓 AI 反覆優化 compiler，compiler 本身就得能被形式化，所以它必須簡單。<b>Bend 設計得簡單，就是為了能形式化，好讓 AI 跑 auto research loop</b> <a class="ts" data-t="3463"></a></li>
+  </ul>
+  <h3>下一步：用 Bend2 做 Bend3 <a class="ts" data-t="3475"></a></h3>
+  <ul>
+    <li>現在的 compiler 是用 TypeScript 寫的，他不喜歡。下一步是用 Bend 重寫 compiler，再跑 auto research loop <a class="ts" data-t="3490"></a></li>
+    <li>兩個結果：compiler 不再有 bug（現在有），而且會每天持續變好 <a class="ts" data-t="3500"></a></li>
+    <li>他相信持續夠久，就會得到<b>比現有所有 compiler 都快</b>的 compiler。現在沒跑 loop 就已經比當初快很多、接近 C <a class="ts" data-t="3515"></a> <a class="ts" data-t="3525"></a></li>
+    <li>目前缺的：higher-order 函式還不如 HVM1 快；沒有 supercompilation、JIT、deforestation、fusion，也沒有 Rust 那一大堆最佳化。這些都可以逐步累積 <a class="ts" data-t="3540"></a> <a class="ts" data-t="3547"></a> <a class="ts" data-t="3550"></a></li>
+  </ul>
+  <div class="quote">「目標是做出一個語言，讓大家叫 AI 寫任何東西時都預設用它，因為知道結果會比用其他語言更快、品質更高。不管是新的 vibe-coded app，還是重構某個壞掉的 PHP 專案。」 <a class="ts" data-t="3580"></a> <a class="ts" data-t="3592"></a></div>
+</section>
+
+<section class="part" id="p21" data-start="3600">
+  <div class="ph"><span class="no">Q&amp;A 5</span><h2>Q&amp;A：這趟舊金山之行的目標</h2><a class="ts" data-t="3600"></a></div>
+  <ul>
+    <li>觀眾拿他「網紅」的開場自嘲開玩笑，接著是一段手忙腳亂的合照時間 <a class="ts" data-t="3610"></a> <a class="ts" data-t="3628"></a></li>
+  </ul>
+  <div class="q"><span class="lbl">提問（主持人）</span>你這次來舊金山幾週，目標是什麼？這個 meetup 能怎麼幫你？ <a class="ts" data-t="3714"></a></div>
+  <ul>
+    <li>這是他第一次來美國；他是巴西人，覺得巴西有很多不夠好的地方 <a class="ts" data-t="3727"></a> <a class="ts" data-t="3733"></a></li>
+    <li>主要目的是替 Higher Order Company <b>募資</b>：「如果有人剛好有 2,000 萬美元想投給我們，事情會簡單很多」 <a class="ts" data-t="3741"></a> <a class="ts" data-t="3745"></a></li>
+    <li>其他目的是認識人。他一直覺得跟世界脫節，在巴西沒什麼人可以聊；這三週認識的有趣的人比他這輩子加起來還多。兩天後就回巴西 <a class="ts" data-t="3764"></a> <a class="ts" data-t="3770"></a> <a class="ts" data-t="3777"></a></li>
+  </ul>
+</section>
+
+
+
+<footer class="foot">
+  <ul>
+    <li>原始字幕是英文自動字幕，大量專有名詞被聽錯（例如 Bend 被聽成 band／Ben／bent、Lean 被聽成 Lin／me、HVM1 被聽成 TM1），已依上下文與 chapters 校正。</li>
+    <li>「Narya（Shulman 的 prover）」是依字幕中的「Naria」「Doman's prover」推斷，未經講者確認。</li>
+    <li>3D 遊戲 demo 是哪個 AI 模型寫的：字幕先後出現「GPT-5」與「Fable」，無法確定兩者是否指同一個 demo，因此內文只寫「一個 AI 模型」。</li>
+    <li>「46 倍」只出現在影片的 chapter 標題，演講中沒有口頭說出這個數字。</li>
+    <li>Q&amp;A 的 RTX 5090 核心數是講者憑印象說的，數字前後不一致，這裡只保留概略說法。</li>
+    <li>時間戳是從 YouTube 字幕的原始時間定位的，可能有幾秒誤差。</li>
+    <li>如果內嵌播放器無法載入（例如直接用 file:// 開啟），點時間戳會改成在新分頁開啟 YouTube 的同一個時間點。</li>
+  </ul>
+</footer>
+</div></main>
+
+<script>
+(function(){
+  var VID = "PqufdZ5skWQ";
+  var player = null, ready = false, failed = false;
+
+  function fmt(s){ s=+s; var h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+    var mm = h ? String(m).padStart(2,"0") : String(m);
+    return (h? h+":" : "") + mm + ":" + String(x).padStart(2,"0"); }
+  function ytUrl(s){ return "https://www.youtube.com/watch?v="+VID+"&t="+s+"s"; }
+
+  // decorate timestamp chips
+  document.querySelectorAll("a.ts").forEach(function(a){
+    var t = a.getAttribute("data-t");
+    a.textContent = fmt(t);
+    a.href = ytUrl(t);
+    a.title = "跳到 " + fmt(t) + " 播放";
+    var ext = document.createElement("a");
+    ext.className = "ext"; ext.href = ytUrl(t); ext.target = "_blank"; ext.rel = "noopener";
+    ext.textContent = "↗"; ext.title = "在 YouTube 新分頁開啟";
+    a.after(ext);
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      if (ready && !failed) { player.seekTo(+t, true); player.playVideo(); }
+      else { window.open(ytUrl(t), "_blank", "noopener"); }
+    });
+  });
+
+  // build TOC from parts
+  var parts = Array.prototype.slice.call(document.querySelectorAll("section.part"));
+  var toc = document.getElementById("toc");
+  parts.forEach(function(sec){
+    var a = document.createElement("a");
+    a.href = "#" + sec.id;
+    a.innerHTML = '<span class="t">'+fmt(sec.dataset.start)+'</span><span>'+
+      sec.querySelector(".no").textContent+"｜"+sec.querySelector("h2").textContent+"</span>";
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      sec.scrollIntoView({behavior:"smooth", block:"start"});
+      if (ready && !failed) { player.seekTo(+sec.dataset.start, true); player.playVideo(); }
+    });
+    sec._toc = a;
+    toc.appendChild(a);
+  });
+
+  // highlight current part while playing
+  var lastActive = null;
+  function markActive(sec){
+    if (sec === lastActive) return;
+    if (lastActive){ lastActive.classList.remove("active"); lastActive._toc.classList.remove("active"); }
+    if (sec){ sec.classList.add("active"); sec._toc.classList.add("active");
+      var tc=document.getElementById("toc"); tc.scrollTo({left: sec._toc.offsetLeft - tc.clientWidth/2 + sec._toc.clientWidth/2, behavior:"smooth"});
+      document.getElementById("nowPart").textContent = sec.querySelector(".no").textContent+"｜"+sec.querySelector("h2").textContent; }
+    lastActive = sec;
+  }
+  setInterval(function(){
+    if (!ready || failed || !player.getCurrentTime) return;
+    var t = player.getCurrentTime(), cur = null;
+    parts.forEach(function(sec){ if (t >= +sec.dataset.start) cur = sec; });
+    markActive(cur);
+  }, 1000);
+
+  // narrow screens: collapse / expand the floating content panel
+  var tg = document.getElementById("toggle");
+  tg.addEventListener("click", function(){
+    var c = document.body.classList.toggle("collapsed");
+    tg.textContent = c ? "展開重點" : "收合重點";
+  });
+
+  // YouTube IFrame API
+  window.onYouTubeIframeAPIReady = function(){
+    var vars = { rel:0, modestbranding:1, playsinline:1 };
+    if (location.protocol.indexOf("http") === 0) vars.origin = location.origin;
+    player = new YT.Player("yt", {
+      videoId: VID, playerVars: vars,
+      events: {
+        onReady: function(){ ready = true; window.__ytPlayer = player; },
+        onError: function(){ failed = true;
+          document.getElementById("nowPart").textContent = "內嵌播放器無法載入，點時間戳會改在 YouTube 新分頁開啟"; }
+      }
+    });
+  };
+  var s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  s.onerror = function(){ failed = true; };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
