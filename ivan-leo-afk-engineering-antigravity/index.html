@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Ivan Leo：AFK Engineering（Part 1）重點整理</title>
+<style>
+  :root{
+    --bg:#f7f6f3; --card:#ffffff; --ink:#1f2328; --muted:#5f6670; --line:#e4e2dc;
+    --accent:#c2410c; --accent-soft:#fff1e8;
+    --q:#1d4ed8; --q-soft:#eef3ff;
+    --ex:#047857; --ex-soft:#ecfdf5;
+    --warn:#a16207; --warn-soft:#fef9e7;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+  html,body{height:100%}
+  body{overflow:hidden;display:grid;grid-template-rows:min(50vh, 56.25vw) auto minmax(0,1fr)}
+  .stage{background:#000;width:100%;height:100%;min-height:0}
+  .stage > div,.stage iframe{width:100%;height:100%;display:block;border:0}
+  .bar{background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.06);
+    display:flex;align-items:center;gap:14px;padding:8px 16px;min-width:0;z-index:2}
+  .now{font-size:13px;color:var(--muted);white-space:nowrap;flex:0 0 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis}
+  .now b{color:var(--ink)}
+  nav.toc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;flex:1 1 auto;min-width:0;padding:2px 0}
+  nav.toc a{flex:0 0 auto;display:flex;gap:6px;align-items:baseline;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
+    color:var(--ink);text-decoration:none;font-size:13px;line-height:1.5;background:var(--bg);white-space:nowrap}
+  nav.toc a:hover{border-color:var(--accent)}
+  nav.toc a.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+  nav.toc .t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+  nav.toc a.active .t{color:var(--accent)}
+  main.scroller{overflow-y:auto;min-height:0;scroll-behavior:smooth}
+  .content{max-width:920px;margin:0 auto;padding:24px 24px 80px}
+  header.hero{margin-bottom:28px}
+  .kicker{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:700;text-transform:uppercase}
+  h1{font-size:28px;line-height:1.35;margin:6px 0 10px}
+  .meta{color:var(--muted);font-size:14px}
+  .meta a{color:inherit}
+  .chain{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:22px 0}
+  .chain h2{font-size:17px;margin:0 0 12px}
+  .flow{display:flex;flex-direction:column;gap:0;margin:0;padding:0;list-style:none}
+  .flow li{position:relative;padding:8px 0 8px 34px}
+  .flow li::before{content:attr(data-n);position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+  .flow li:not(:last-child)::after{content:"";position:absolute;left:10.5px;top:33px;bottom:-9px;width:1px;background:var(--line)}
+  .note{font-size:13.5px;color:var(--muted);background:var(--bg);border-radius:10px;padding:10px 14px;margin-top:12px}
+
+  section.part{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:18px 0;scroll-margin-top:12px}
+  section.part.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .ph .no{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px}
+  .ph h2{font-size:20px;margin:0;line-height:1.4;flex:1 1 300px}
+  .q{background:var(--q-soft);border-left:4px solid var(--q);border-radius:8px;padding:10px 14px;margin:14px 0}
+  .q .lbl{color:var(--q)}
+  .lbl{font-weight:700;font-size:13px;margin-right:6px}
+  h3{font-size:15.5px;margin:18px 0 6px;color:var(--ink)}
+  ul{margin:4px 0;padding-left:20px}
+  li{margin:4px 0}
+  .ex{background:var(--ex-soft);border-radius:8px;padding:8px 12px;margin:8px 0}
+  .ex .lbl{color:var(--ex)}
+  .quote{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:10px 0;font-weight:600}
+  .warn{background:var(--warn-soft);border-radius:8px;padding:8px 12px;margin:8px 0}
+  .warn .lbl{color:var(--warn)}
+  a.ts{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-variant-numeric:tabular-nums;font-weight:600;
+    color:var(--accent);background:var(--accent-soft);border:1px solid #fbd5bd;border-radius:999px;padding:0 8px;margin:0 2px;
+    text-decoration:none;line-height:20px;vertical-align:1px;white-space:nowrap;cursor:pointer}
+  a.ts::before{content:"▶";font-size:9px}
+  a.ts:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+  a.ext{font-size:12px;color:var(--muted);text-decoration:none;margin-left:2px}
+  footer.foot{margin-top:28px;font-size:13.5px;color:var(--muted)}
+  footer.foot li{margin:6px 0}
+  .gaps{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin:18px 0}
+  .gaps h2{font-size:18px;margin:0 0 8px}
+
+  @media (max-width:700px){
+    .content{padding:16px 14px 60px}
+    .now{display:none}
+    h1{font-size:22px}
+  }
+
+  /* ===== RWD ===== */
+  button.toggle{display:none}
+
+  /* wide: video fixed on the left half (TOC under it), content scrolls on the right half */
+  @media (min-width:1024px){
+    body{display:grid;grid-template-columns:50vw minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#121212}
+    .stage{grid-column:1;grid-row:1;height:auto;aspect-ratio:16/9}
+    .bar{grid-column:1;grid-row:2;flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px;
+      background:#121212;border:0;box-shadow:none;overflow:hidden}
+    .bar .now{max-width:none;color:#b8b8b8}
+    .bar .now b{color:#fff}
+    .bar nav.toc{flex-wrap:wrap;overflow-y:auto;align-content:flex-start}
+    .bar nav.toc a{background:#1f1f1f;border-color:#333;color:#e6e6e6}
+    .bar nav.toc a .t{color:#9a9a9a}
+    .bar nav.toc a.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .bar nav.toc a.active .t{color:#ffe3d3}
+    main.scroller{grid-column:2;grid-row:1 / 3;background:var(--bg)}
+    .content{max-width:860px;padding:28px 32px 80px}
+  }
+
+  /* narrow: video fills the whole page, content floats semi-transparent on the right */
+  @media (max-width:1023.98px){
+    body{display:block}
+    .stage{position:fixed;inset:0;z-index:1}
+    .bar{display:none}
+    main.scroller{position:fixed;z-index:5;top:12px;right:12px;bottom:12px;width:min(460px,60vw);
+      overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+      background:rgba(247,246,243,.78);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);
+      border:1px solid rgba(255,255,255,.35);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);
+      transition:transform .25s ease,opacity .25s ease}
+    .content{padding:48px 14px 40px}
+    h1{font-size:22px}
+    .chain,section.part,.gaps{background:rgba(255,255,255,.75);padding:16px}
+    .ph h2{font-size:17px;flex-basis:200px}
+    body.collapsed main.scroller{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+    button.toggle{display:block;position:fixed;z-index:6;top:20px;right:24px;
+      font:600 13px/1 -apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;color:#fff;background:rgba(194,65,12,.92);
+      border:0;border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  }
+  @media (max-width:560px){
+    main.scroller{width:72vw;right:8px;top:8px;bottom:8px}
+    button.toggle{top:14px;right:16px}
+  }
+</style>
+</head>
+<body>
+<div class="stage"><div id="yt"></div></div>
+<div class="bar">
+  <div class="now">目前播放：<b id="nowPart">—</b></div>
+  <nav class="toc" id="toc"></nav>
+</div>
+<button class="toggle" id="toggle" type="button">收合重點</button>
+<main class="scroller"><div class="content">
+
+
+<header class="hero">
+  <div class="kicker">演講重點整理 · AI Engineer</div>
+  <h1>Ivan Leo（Google DeepMind）：從 terminal 到 remote agents 的 AFK Engineering</h1>
+  <div class="meta">講者：Ivan Leo（Google DeepMind／Kaggle，前 Manus agent harness 工程師）<br>
+    2026-12-09 · 28:43 · <a href="https://www.youtube.com/watch?v=GURwzKssTnk" target="_blank" rel="noopener">在 YouTube 開啟</a></div>
+</header>
+
+<div class="chain">
+  <h2>全場主軸：一條因果鏈</h2>
+  <ol class="flow">
+    <li data-n="1"><b>模型已經夠強</b>：寫不出好 code 多半是「好的定義」不一致，不是能力不足 <a class="ts" data-t="148"></a></li>
+    <li data-n="2"><b>丟原始 context</b>：每天口述、Grill Me，把腦中的不成文規則倒進 markdown <a class="ts" data-t="749"></a></li>
+    <li data-n="3"><b>定義什麼叫好，而不是指定步驟</b>：給 skills、context、驗收標準，要它拿出證明 <a class="ts" data-t="945"></a></li>
+    <li data-n="4"><b>用 automation 找卡點</b>：每天稽核糾正紀錄，把 review comment 變成 lint 與 hooks <a class="ts" data-t="1095"></a></li>
+    <li data-n="5"><b>工具自然長出來</b>：先探索、再寫 script 求確定性，bash helper 長成團隊 CLI <a class="ts" data-t="1252"></a></li>
+    <li data-n="6"><b>複利成 software factory</b>：模型變強時，回頭丟掉舊限制 <a class="ts" data-t="1645"></a></li>
+  </ol>
+  <div class="note">貫穿全場的比喻是<b>中階管理</b>：每個人都同時管著 5–10 個長時間執行的模型。<br>
+  點 <span style="color:var(--accent);font-weight:600">▶ 時間</span> 會讓影片跳到那個時間點播放；點旁邊的 ↗ 會在 YouTube 新分頁開啟同一個時間點。</div>
+</div>
+
+<section class="part" id="p0" data-start="0">
+  <div class="ph"><span class="no">Part 0</span><h2>開場：Antigravity 與 1,800 個 thread 的心得</h2><a class="ts" data-t="0"></a></div>
+  <ul>
+    <li>Antigravity 讓你在 Gemini <b>訓練時用的同一套 harness</b> 裡使用 Gemini，不用自己想辦法把 harness 套到 Gemini 上，所以表現特別好 <a class="ts" data-t="16"></a></li>
+    <li>Ivan 加入 DeepMind 六個月、累積約 1,800 個 thread，再讓 Gemini 4 Carbon 爬過這些 thread，整理出這場分享的心得 <a class="ts" data-t="46"></a></li>
+    <li>近期更新：整個 app 換了新介面，演講當天早上推出「knowledge 模式／coding 模式」的切換 <a class="ts" data-t="76"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p1" data-start="94">
+  <div class="ph"><span class="no">Part 1</span><h2>Ivan Leo 與「定義什麼叫好」</h2><a class="ts" data-t="94"></a></div>
+  <ul>
+    <li>前職在 Manus 做核心 agent harness，在 production 部署過 coding agent，深知好 harness 有多難做 <a class="ts" data-t="89"></a></li>
+    <li>現在在 Google DeepMind 的 Kaggle 做 benchmark，同時把 Antigravity 當成 always-on 系統負責實作，自己只判斷「這樣的定義對不對、夠不夠好」 <a class="ts" data-t="101"></a></li>
+    <li>大家都聽過「software factory」：Vercel 等公司寫文章說建好一堆 skills 後，PR 都能一次到位 <a class="ts" data-t="116"></a></li>
+    <li>模型寫出你不想收的 code（slop），多半不是<b>寫不出來</b>，而是<b>它對「好」的定義跟你不一致</b> <a class="ts" data-t="148"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：Go 風格 vs. 巢狀 Python 迴圈</span>你喜歡像 Go 那樣的 code，模型卻一直寫很醜的巢狀 Python 迴圈，自然不適合你要出貨的 code。 <a class="ts" data-t="157"></a></div>
+  <ul>
+    <li>一年前每一步都得盯著模型；現在模型能橫跨整個 stack：看 production log、trace、自己的 harness，甚至自我優化 <a class="ts" data-t="169"></a></li>
+    <li>所以不必逐行看 code，而是要求它<b>測試並拿出證明</b>：「我測過了，production 的每一步都錄下來了」，這種無可辯駁的證據讓你更有信心出貨 <a class="ts" data-t="188"></a></li>
+    <li>模型能跑 linter、開 Chrome、錄下使用者流程、自己寫測試與 mock、拉歷史資料做 back test <a class="ts" data-t="203"></a></li>
+    <li>範圍不只寫 code，也包含傳訊息給同事、寫 email、做簡報 <a class="ts" data-t="229"></a></li>
+  </ul>
+  <div class="quote">「你得學會把自己的品味 codify 下來。」把你不喜歡模型的地方，變成整個系統裡模型每次都會參考的東西。 <a class="ts" data-t="242"></a></div>
+</section>
+
+<section class="part" id="p2" data-start="264">
+  <div class="ph"><span class="no">Part 2</span><h2>三個原則：投資流程、找出卡點、自建工具</h2><a class="ts" data-t="264"></a></div>
+  <ul>
+    <li><b>投資流程</b>：想清楚你怎麼設定模型和你協作的整體流程 <a class="ts" data-t="264"></a></li>
+    <li><b>找出反覆出現的卡點</b>：你是不是一直用同樣的方式糾正它？例如你要長句子，它卻老是給 bullet point <a class="ts" data-t="273"></a></li>
+    <li><b>自建工具</b>：模型已經強到可以替不同用途做客製工具 <a class="ts" data-t="283"></a></li>
+  </ul>
+  <div class="quote">「這就像全地球的人突然都發現了中階管理。」他每天同時管 5–10 個模型，各自還有 sub agent；Carbon 一跑就是 24–36 小時。 <a class="ts" data-t="295"></a></div>
+  <div class="ex"><span class="lbl">例子：Carbon 幫他辦事</span>Carbon 幫他在 DMV 預約、在 IBKR 下了幾筆交易，用的都是它自己做的工具：透過 browser use 點過他用的各家銀行網站。一年前做不到。 <a class="ts" data-t="308"></a> <a class="ts" data-t="314"></a></div>
+  <ul>
+    <li>跑通一次後，它就寫 script 從 A 走到 B：登入網站、從 1Password 拿密碼、走到終點 <a class="ts" data-t="330"></a></li>
+    <li>模型先<b>探索</b>、搞清楚世界的狀態；需要<b>確定性</b>時，再寫 script 固定下來 <a class="ts" data-t="343"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p3" data-start="353">
+  <div class="ph"><span class="no">Part 3</span><h2>Antigravity 的 app、CLI 與共享狀態</h2><a class="ts" data-t="353"></a></div>
+  <ul>
+    <li>產品形態：Antigravity app、Antigravity CLI（給習慣 terminal 的人）、IDE extension（VS Code、Zed 等） <a class="ts" data-t="353"></a></li>
+    <li>共用一份狀態：會記住它對你的了解，以及 skills、hooks、rules <a class="ts" data-t="368"></a></li>
+    <li>他喜歡跟 Antigravity 來回迭代，請它產出 <b>artifact</b>：純文字寫成的 HTML 文件，用來釐清「我理想中的好」長什麼樣子 <a class="ts" data-t="381"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：這份簡報怎麼做的</span>先做一個 artifact 列出演講大綱，他做一大段長長的想法傾倒；接著每一頁投影片都要它生出五種設計和圖像變化，讓他能把用詞和產出調得很精準。 <a class="ts" data-t="397"></a> <a class="ts" data-t="411"></a></div>
+  <ul>
+    <li>定義清楚之後就很容易把工作 fan out：已支援 sub agent，最近還有 <b>swarm</b>，能保留整體 context，用更多 token 換更好的結果 <a class="ts" data-t="424"></a></li>
+    <li>完成時 Antigravity 會寫 <b>walkthrough</b>，你可以像在文件上一樣留言，它會照著修 <a class="ts" data-t="454"></a></li>
+    <li>兩種路徑：從高層次一路往下到實作；或像簡報這樣先做 low fidelity，讓模型快速畫幾版 HTML 投影片再正式寫 <a class="ts" data-t="464"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p4" data-start="484">
+  <div class="ph"><span class="no">Part 4</span><h2>Local 與 remote 專案</h2><a class="ts" data-t="484"></a></div>
+  <ul>
+    <li>專案分兩種：local（加資料夾，跟其他 coding app 一樣）和 remote <a class="ts" data-t="501"></a></li>
+    <li>Remote 專案可上傳 repo、Google Drive 的 Google Docs 和其他檔案，建出你希望模型工作的環境 <a class="ts" data-t="518"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">Demo：在雲端 VM 上抓 Hacker News</span>工作坊前他開了一個 remote 環境，要模型 curl 今天的 Hacker News 文章，全程在雲端執行；再問它跑在哪台 VM 上，確認是派到遠端電腦、不是他的筆電。 <a class="ts" data-t="534"></a> <a class="ts" data-t="548"></a></div>
+  <ul>
+    <li>Remote 的彈性：例如每天跑一個 recurring job 檢查 email、排出當天優先事項 <a class="ts" data-t="561"></a></li>
+    <li>Customizations：Google Slides、Google Docs、Gmail、Canva 等 plugin，裝好後就成為 skill；也能啟用 MCP server（他展示了一個以前做、現在已不用的 MCP server） <a class="ts" data-t="579"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p5" data-start="609">
+  <div class="ph"><span class="no">Part 5</span><h2>每日 automation</h2><a class="ts" data-t="609"></a></div>
+  <ul>
+    <li>用一段 prompt 就能建立每天執行的 automation <a class="ts" data-t="603"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">他每天早上的 automation</span>請 Antigravity 拉他的行事曆、看他做了什麼、跟它聊過什麼，替他打分數並建議今天該專注什麼、該找誰談。Google 內部有員工、文件、專案的搜尋索引；換成 Notion、Google Drive 也是一樣道理。一天結束時它還會告訴他時間分配得如何。 <a class="ts" data-t="614"></a> <a class="ts" data-t="632"></a></div>
+  <ul>
+    <li>每個 remote 專案的每個 thread 各自跑在獨立 VM：Debian、8 GB RAM、20 GB 空間，多數任務夠用 <a class="ts" data-t="655"></a></li>
+    <li>他一開始不會設定 MCP server，就把 Antigravity 指向文件、叫它自己設定。他發現對任何 coding agent 都越來越這樣做：<b>chat 變成主要介面</b> <a class="ts" data-t="683"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p6" data-start="699">
+  <div class="ph"><span class="no">Part 6</span><h2>給 agent 原始 context 和清楚的目標</h2><a class="ts" data-t="699"></a></div>
+  <ul>
+    <li>你手上的 context 很零散：部落內不成文的規則、不想讀的 Slack thread、Google Docs、過去的 PR 和對話 <a class="ts" data-t="705"></a></li>
+    <li>以前要一一告訴模型「去查這個專案、這是你要知道的、看這幾段」，模型只能<b>猜</b>你要做什麼；問「某專案進度如何？」時，它沒有先前 context、不知道該找誰、不知道你過去半年做了什麼 <a class="ts" data-t="715"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">做法：每天下班前口述</span>每天結束時打開語音轉錄，直接跟模型說：今天早上做了什麼、卡在哪、有什麼想法、希望它幫忙釐清什麼。 <a class="ts" data-t="749"></a></div>
+  <div class="ex"><span class="lbl">成果：績效考核幾分鐘搞定</span>半年後寫 performance review 時，他只叫 Antigravity 讀過他的 thread，就把六個月的工作濃縮成一段話，幾分鐘內交出去。全部只靠 markdown 檔和一個簡單流程。 <a class="ts" data-t="763"></a></div>
+  <ul>
+    <li>跟 Antigravity 聊著聊著，很多不成文的規則就從腦袋裡被拉出來 <a class="ts" data-t="795"></a></li>
+    <li><b>Grill Me</b> skill：讓模型一直問你問題、搞清楚你在做什麼；任何 coding agent 都找得到類似的東西。因為模型不知道你的優先順序和處境 <a class="ts" data-t="806"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p7" data-start="845">
+  <div class="ph"><span class="no">Part 7</span><h2>圍繞既有 API 打造工具</h2><a class="ts" data-t="845"></a></div>
+  <ul>
+    <li>Antigravity 很擅長<b>逆向工程 API</b>：他把各種內部系統的原始請求丟給它 <a class="ts" data-t="842"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：SAP／Concur</span>台下問誰用過 SAP，一片哀號。他把一堆 curl 請求貼給 Carbon，Antigravity 發現只要抓瀏覽器 cookie 就能打這些 API，結果做出 CLI，能幫他找最佳航班、報帳。一兩年前若被問「能不能做個用瀏覽器 cookie 存取 Concur 的 CLI」很難找到確切 API；現在模型記住了大量網路內容，fuzz 這些東西很快。 <a class="ts" data-t="850"></a> <a class="ts" data-t="878"></a> <a class="ts" data-t="890"></a></div>
+  <h3>Prompt 方式要改：從指定步驟改成定義什麼叫好 <a class="ts" data-t="914"></a></h3>
+  <ul>
+    <li>一年前的最佳實務：「編輯這個檔案、看這個資料夾、做這個修改」，因為當時模型沒受過難任務訓練、context 也沒有百萬 token <a class="ts" data-t="918"></a></li>
+    <li>現在改成：「這裡有 skills、有你需要的 context、這是我對好的定義」，最後要跑 linter、照特定步驟做、錄下前端修改前後的影片並嵌進 GitHub PR <a class="ts" data-t="945"></a></li>
+    <li>只要補上「好的定義」缺的那幾塊，模型就會自己找最佳路徑，不必每一步都被你綁住 <a class="ts" data-t="965"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p8" data-start="987">
+  <div class="ph"><span class="no">Part 8</span><h2>從真實範例做出 writing skill</h2><a class="ts" data-t="987"></a></div>
+  <div class="ex"><span class="lbl">例子：他的 writing skill</span>他要回很多訊息又懶得打草稿（還自嘲最近才學會 camaraderie 怎麼拼），就請 Antigravity 做一個聽起來自然的 writing skill。他沒交代，它卻自己去抓他在 Google 傳給同事的每一則訊息和寄出的 email，歸納出：他愛用小寫、想到哪打到哪、會連發好幾則短訊、偶爾有錯字和笑臉。 <a class="ts" data-t="991"></a> <a class="ts" data-t="1005"></a> <a class="ts" data-t="1017"></a></div>
+  <ul>
+    <li>他展示了模型最初寫的範例，以及參考他真實寫法之後的版本；他自稱是那個「人工資料標註員」 <a class="ts" data-t="1050"></a></li>
+    <li>重點是不必每一步盯著，而是說「這是我對好的定義」，慢慢把模型調到你要的分佈 <a class="ts" data-t="1036"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p9" data-start="1076">
+  <div class="ph"><span class="no">Part 9</span><h2>找出卡點，把檢查自動化</h2><a class="ts" data-t="1076"></a></div>
+  <ul>
+    <li>你的 coding agent 本身就是一份<b>紀錄</b>，記下你的環境設定好不好 <a class="ts" data-t="1087"></a></li>
+    <li>用 automation 每天稽核：我用了哪些 skill？我在哪些地方一直糾正你？我用的模型分佈如何？能不能用便宜的模型重跑？新模型出來能不能換？ <a class="ts" data-t="1095"></a></li>
+    <li>模型很擅長看出是什麼擋住自己，以及怎麼更快完成工作 <a class="ts" data-t="1110"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：銀行網站一鍵匯出</span>browser use 一開始要兩分鐘摸清楚那些古怪的銀行網站，熟了之後寫成 CLI，五秒到位。現在一個指令就能讓所有銀行網站匯出近六個月的 CSV，跟 1Password 連動。這是 Antigravity 主動提議的，他沒下 prompt。 <a class="ts" data-t="1125"></a> <a class="ts" data-t="1136"></a> <a class="ts" data-t="1140"></a></div>
+  <ul>
+    <li>你留下的 review comment 要盡量變成 lint：便宜、確定性的檢查，例如 Ruff、Oxlint <a class="ts" data-t="1155"></a></li>
+    <li>也可以是你要模型做的檢查，例如開 Playwright 確認一切正常；你糾正過好幾次的事就是該留意的訊號 <a class="ts" data-t="1179"></a></li>
+    <li>Antigravity 有在 lifecycle 不同階段觸發的 <b>hooks</b>：把不喜歡的寫法做成確定性規則，50 毫秒內跑完；模型回報完成前先跑過累積下來的 lint <a class="ts" data-t="1201"></a></li>
+    <li>模型仍可選擇忽略某些規則或回頭問你。這就是從「模型很爛」走到「懂得怎麼跟模型合作」的過程 <a class="ts" data-t="1225"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p10" data-start="1236">
+  <div class="ph"><span class="no">Part 10</span><h2>把 script 長成可重用的工具</h2><a class="ts" data-t="1236"></a></div>
+  <h3>做工具的步驟 <a class="ts" data-t="1241"></a></h3>
+  <ul>
+    <li>找出讓 run 失敗的具體摩擦點：每天的 automation 問模型「你需要我做什麼才能成功？」 <a class="ts" data-t="1241"></a></li>
+    <li>選最簡單的機制：不要一開始就寫大 CLI，先寫一個你能審核的 bash script，確認它做什麼、code 長怎樣 <a class="ts" data-t="1252"></a></li>
+    <li>同樣問題反覆出現時，它就變成可以分享給團隊、人人受益的工具 <a class="ts" data-t="1264"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">例子：Kaggle 的 worktree 預覽 CLI</span>Kaggle 團隊正在遷移 codebase，他在遠端 VM 開發、同時開好幾個 worktree。原本每次都要叫模型重啟 server、切到正確的 worktree、給他 preview URL；後來直接叫它寫 script，切換 worktree 變簡單。這個 bash helper 最後長成完整 CLI，放進 repo 讓模型穩定使用。 <a class="ts" data-t="1272"></a> <a class="ts" data-t="1282"></a> <a class="ts" data-t="1320"></a></div>
+  <ul>
+    <li>也可以做 lint 來檢查每個步驟 <a class="ts" data-t="1328"></a></li>
+  </ul>
+  <div class="quote">經驗法則：別讓模型一直實作很複雜的東西，先選最簡單可行的做法。 <a class="ts" data-t="1346"></a></div>
+</section>
+
+<section class="part" id="p11" data-start="1356">
+  <div class="ph"><span class="no">Part 11</span><h2>驗證投影片轉換流程</h2><a class="ts" data-t="1356"></a></div>
+  <div class="ex"><span class="lbl">例子：HTML ↔ PPTX 雙向轉換</span>這場的投影片都是 Carbon 寫的。大家合作時要的是 Google Slides 而不是 HTML，所以他的流程是：把別人分享的 PPTX 拆成純 markdown；再用確定性程序把 HTML 的每個元素對應到 PPTX 元素；上傳到 Google Slides 後檢查樣式。 <a class="ts" data-t="1357"></a> <a class="ts" data-t="1373"></a></div>
+  <ul>
+    <li>接著給模型目標：開 Chrome 打開那份簡報，確認它跟 HTML 一比一；反方向（PowerPoint → HTML）也一樣 <a class="ts" data-t="1394"></a></li>
+    <li>說穿了就是「模型在迴圈裡跑，朝一個目標最佳化」；他幾乎所有簡報都這樣做 <a class="ts" data-t="1431"></a></li>
+    <li>內部 API 和 CLI 也一樣：問題遇多了，就會發現可以優化 <a class="ts" data-t="1438"></a></li>
+  </ul>
+  <div class="warn"><span class="lbl">他坦白</span>「我其實不知道這段 code 怎麼運作，它就是能用。」他能放心，是因為模型能拿出驗證有效的證明。 <a class="ts" data-t="1417"></a></div>
+</section>
+
+<section class="part" id="p12" data-start="1446">
+  <div class="ph"><span class="no">Part 12</span><h2>瀏覽器擴充功能 demo</h2><a class="ts" data-t="1446"></a></div>
+  <ul>
+    <li>他自己 vibe-code 的個人瀏覽器擴充功能（字幕聽起來像「Kikyaku」），最近很常用 <a class="ts" data-t="1447"></a></li>
+    <li>運作方式跟某個 coding agent 的瀏覽器擴充功能幾乎一樣（字幕聽起來是 Codex）：連到他正在跑的 Chrome，開一個新分頁 <a class="ts" data-t="1473"></a></li>
+  </ul>
+  <div class="ex"><span class="lbl">Demo：用 skill 上 Airbnb 搜東京住宿</span>指令是用 skill 到 Airbnb 搜尋東京 12 月的住宿。擴充功能打開新分頁、檢查分頁 health，再一步步輸入查詢。現場一度卡住，他差點切回投影片，最後演講尾聲確認它有找到目標網站。 <a class="ts" data-t="1451"></a> <a class="ts" data-t="1510"></a> <a class="ts" data-t="1665"></a></div>
+  <ul>
+    <li>這一切只是告訴模型「好長什麼樣、我要你做什麼」 <a class="ts" data-t="1517"></a></li>
+    <li>他就是靠這個擴充功能預約 DMV、報帳。持續投資客製工具，就會複利地長成你的 software factory <a class="ts" data-t="1574"></a></li>
+  </ul>
+</section>
+
+<section class="part" id="p13" data-start="1589">
+  <div class="ph"><span class="no">Part 13</span><h2>這週可以從哪裡開始</h2><a class="ts" data-t="1589"></a></div>
+  <ul>
+    <li><b>先把原始 context 丟給模型</b>：放在 Google Drive、GCS 等地方，成本很低；半年後模型還能查、能回答幾個月前的事 <a class="ts" data-t="1594"></a></li>
+    <li><b>從小任務開始</b>，再逐步放大 <a class="ts" data-t="1621"></a></li>
+    <li><b>找出卡點、跑固定的回顧儀式</b> <a class="ts" data-t="1627"></a></li>
+    <li><b>模型變強時，丟掉舊限制</b>：幾代以前加給模型的限制，今天還需要嗎？ <a class="ts" data-t="1645"></a></li>
+    <li><b>讓工具自然長出來</b>：發現問題、選簡單機制，慢慢變得更 AI native <a class="ts" data-t="1651"></a></li>
+    <li>最後推薦去試 Gemini 4 Carbon（在模型下拉選單裡），再交棒給同事 Philip 講 API <a class="ts" data-t="1665"></a></li>
+  </ul>
+</section>
+
+
+
+<footer class="foot">
+  <ul>
+    <li>整場只有一位講者（結尾短暫交棒給同事 Philip），內容依對話判斷。</li>
+    <li>「Carbon」已查證為 Gemini 4 Carbon。瀏覽器擴充功能的名稱（字幕為 Kikyaku）與它所比較的產品（字幕為 Codex）未經確認。</li>
+    <li>時間戳是從 YouTube 字幕的原始時間定位的，可能有幾秒誤差。</li>
+    <li>如果內嵌播放器無法載入（例如直接用 file:// 開啟），點時間戳會改成在新分頁開啟 YouTube 的同一個時間點。</li>
+  </ul>
+</footer>
+</div></main>
+
+<script>
+(function(){
+  var VID = "GURwzKssTnk";
+  var player = null, ready = false, failed = false;
+
+  function fmt(s){ s=+s; var h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+    var mm = h ? String(m).padStart(2,"0") : String(m);
+    return (h? h+":" : "") + mm + ":" + String(x).padStart(2,"0"); }
+  function ytUrl(s){ return "https://www.youtube.com/watch?v="+VID+"&t="+s+"s"; }
+
+  // decorate timestamp chips
+  document.querySelectorAll("a.ts").forEach(function(a){
+    var t = a.getAttribute("data-t");
+    a.textContent = fmt(t);
+    a.href = ytUrl(t);
+    a.title = "跳到 " + fmt(t) + " 播放";
+    var ext = document.createElement("a");
+    ext.className = "ext"; ext.href = ytUrl(t); ext.target = "_blank"; ext.rel = "noopener";
+    ext.textContent = "↗"; ext.title = "在 YouTube 新分頁開啟";
+    a.after(ext);
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      if (ready && !failed) { player.seekTo(+t, true); player.playVideo(); }
+      else { window.open(ytUrl(t), "_blank", "noopener"); }
+    });
+  });
+
+  // build TOC from parts
+  var parts = Array.prototype.slice.call(document.querySelectorAll("section.part"));
+  var toc = document.getElementById("toc");
+  parts.forEach(function(sec){
+    var a = document.createElement("a");
+    a.href = "#" + sec.id;
+    a.innerHTML = '<span class="t">'+fmt(sec.dataset.start)+'</span><span>'+
+      sec.querySelector(".no").textContent+"｜"+sec.querySelector("h2").textContent+"</span>";
+    a.addEventListener("click", function(e){
+      e.preventDefault();
+      sec.scrollIntoView({behavior:"smooth", block:"start"});
+      if (ready && !failed) { player.seekTo(+sec.dataset.start, true); player.playVideo(); }
+    });
+    sec._toc = a;
+    toc.appendChild(a);
+  });
+
+  // highlight current part while playing
+  var lastActive = null;
+  function markActive(sec){
+    if (sec === lastActive) return;
+    if (lastActive){ lastActive.classList.remove("active"); lastActive._toc.classList.remove("active"); }
+    if (sec){ sec.classList.add("active"); sec._toc.classList.add("active");
+      var tc=document.getElementById("toc"); tc.scrollTo({left: sec._toc.offsetLeft - tc.clientWidth/2 + sec._toc.clientWidth/2, behavior:"smooth"});
+      document.getElementById("nowPart").textContent = sec.querySelector(".no").textContent+"｜"+sec.querySelector("h2").textContent; }
+    lastActive = sec;
+  }
+  setInterval(function(){
+    if (!ready || failed || !player.getCurrentTime) return;
+    var t = player.getCurrentTime(), cur = null;
+    parts.forEach(function(sec){ if (t >= +sec.dataset.start) cur = sec; });
+    markActive(cur);
+  }, 1000);
+
+  // narrow screens: collapse / expand the floating content panel
+  var tg = document.getElementById("toggle");
+  tg.addEventListener("click", function(){
+    var c = document.body.classList.toggle("collapsed");
+    tg.textContent = c ? "展開重點" : "收合重點";
+  });
+
+  // YouTube IFrame API
+  window.onYouTubeIframeAPIReady = function(){
+    var vars = { rel:0, modestbranding:1, playsinline:1 };
+    if (location.protocol.indexOf("http") === 0) vars.origin = location.origin;
+    player = new YT.Player("yt", {
+      videoId: VID, playerVars: vars,
+      events: {
+        onReady: function(){ ready = true; window.__ytPlayer = player; },
+        onError: function(){ failed = true;
+          document.getElementById("nowPart").textContent = "內嵌播放器無法載入，點時間戳會改在 YouTube 新分頁開啟"; }
+      }
+    });
+  };
+  var s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  s.onerror = function(){ failed = true; };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
